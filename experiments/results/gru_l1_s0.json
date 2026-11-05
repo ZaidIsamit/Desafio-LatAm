@@ -1,0 +1,41 @@
+{
+ "config": {
+  "canon": true,
+  "cfg": {
+   "arch": "gru",
+   "epochs": 40,
+   "d": 96,
+   "h": 64,
+   "p": 0.4,
+   "p_mirror_bi": 0.5,
+   "p_ghost": 0.3,
+   "mixup": 0.4,
+   "warp": 0.3,
+   "strength": 1.5,
+   "layers": 1
+  },
+  "seeds": [
+   0
+  ]
+ },
+ "results": {
+  "M02": {
+   "acc": 1.0,
+   "f1": 1.0
+  },
+  "M03": {
+   "acc": 1.0,
+   "f1": 1.0
+  },
+  "M04": {
+   "acc": 1.0,
+   "f1": 1.0
+  },
+  "mean": {
+   "acc": 1.0,
+   "f1": 1.0,
+   "min_acc": 1.0
+  },
+  "time_s": 243.0127592086792
+ }
+}

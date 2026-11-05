@@ -1,0 +1,6 @@
+== gru_strong_s0 {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3, 'mixup': 0.4, 'warp': 0.3, 'strength': 1.5}, 'seeds': (0,)}
+  val M02: acc 1.0000 f1 1.0000 (96s)
+  val M03: acc 1.0000 f1 1.0000 (93s)
+  val M04: acc 1.0000 f1 1.0000 (92s)
+  MEAN acc 1.0000 f1 1.0000 min 1.0000
+

@@ -46,7 +46,11 @@ CONFIGS = {
     "convtr_small_ghost": dict(canon=True, cfg=dict(arch="convtr", epochs=40, d=96, p=0.4, p_mirror_bi=0.5, p_ghost=0.3)),
     "gru_small_ghost_s12": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3), seeds=(1, 2)),
     "convtr_small_ghost_s12": dict(canon=True, cfg=dict(arch="convtr", epochs=40, d=96, p=0.4, p_mirror_bi=0.5, p_ghost=0.3), seeds=(1, 2)),
-    "gru_small_ghost_mix":dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4)),
+    "gru_ghost_mix_warp_3s": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3), seeds=(0, 1, 2)),
+    "gru_mw_strong_3s": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5), seeds=(0, 1, 2)),
+    "gru_strong_s0": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5), seeds=(0,)),
+    "gru_l1_s0": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5, layers=1), seeds=(0,)),
+    "gru_small_ghost_mix": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4)),
 }
 
 if __name__ == "__main__":

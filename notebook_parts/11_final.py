@@ -1,9 +1,10 @@
 t0 = time.time()
 weights_ready = (MODELS / "members.json").exists() and all(
-    (MODELS / f"{m['name']}_s{sd}.pt").exists() for m in MEMBERS for sd in m["seeds"])
+    (MODELS / f"{m['name']}_s{sd}.{'pt' if m['kind'] == 'nn' else 'pkl'}").exists()
+    for m in MEMBERS for sd in m["seeds"])
 if RETRAIN or not weights_ready:
     print("Entrenando ensamble final con", len(S), "muestras...")
-    fit_members(Ps, Ms, y, MEMBERS, MODELS)
+    fit_members(Ps, Ms, y, MEMBERS, MODELS, reuse=False, track_energy=True)
 else:
     print("Usando pesos guardados en", MODELS)
 

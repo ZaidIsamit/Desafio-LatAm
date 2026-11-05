@@ -16,7 +16,7 @@ from .models import ARCHS
 
 DEFAULT = dict(arch="gru", T=40, epochs=60, lr=2e-3, wd=0.05, bs=32, ls=0.1,
                p_mirror=0.0, p_mirror_bi=0.0, p_ghost=0.0, strength=1.0, mixup=0.0,
-               groups=None, d=None, h=None, p=None, warp=0.0)
+               groups=None, d=None, h=None, p=None, warp=0.0, layers=None, bidir=None)
 # Recortes temporales deterministas para test-time augmentation (iguales para cada muestra)
 TTA_CROPS = [(0.0, 1.0), (0.05, 1.0), (0.0, 0.95), (0.05, 0.95), (0.025, 0.975)]
 BIMANUAL = (1, 3)  # sign_02 (Aromática) y sign_04 (Qué necesitas) se ejecutan con ambas manos
@@ -28,7 +28,8 @@ def set_seed(seed: int):
 
 def build(cfg) -> nn.Module:
     kw = {"T": cfg["T"]} if cfg["arch"] == "convtr" else {}
-    kw.update({k: cfg[k] for k in ("d", "h", "p") if cfg.get(k) is not None})
+    keys = ("d", "p") if cfg["arch"] == "tcn" else ("d", "h", "p", "layers", "bidir")
+    kw.update({k: cfg[k] for k in keys if cfg.get(k) is not None})
     return ARCHS[cfg["arch"]](n_features(cfg["groups"]), groups=cfg["groups"], **kw)
 
 

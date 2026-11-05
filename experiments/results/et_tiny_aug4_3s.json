@@ -1,0 +1,40 @@
+{
+ "config": {
+  "groups": [
+   "pose",
+   "face_abs",
+   "face_local",
+   "lh_pos",
+   "lh_shape",
+   "rh_pos",
+   "rh_shape",
+   "lh_dist",
+   "rh_dist",
+   "vel",
+   "mask",
+   "lh_angles",
+   "rh_angles"
+  ],
+  "aug": 4,
+  "kind": "extratrees_tiny"
+ },
+ "results": {
+  "M02": {
+   "acc": 0.9813333333333333,
+   "f1": 0.9814071873352427
+  },
+  "M03": {
+   "acc": 1.0,
+   "f1": 1.0
+  },
+  "M04": {
+   "acc": 0.984,
+   "f1": 0.9840337838312017
+  },
+  "mean": {
+   "acc": 0.9884444444444443,
+   "f1": 0.9884803237221481,
+   "min_acc": 0.9813333333333333
+  }
+ }
+}

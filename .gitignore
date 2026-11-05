@@ -15,6 +15,10 @@ __pycache__/
 
 # Logs y artefactos temporales
 *.log
-experiments/hard/
+experiments/hard/*.txt
 !experiments/results/*_oof.npy
 outputs/test_probs.npy
+!experiments/hard/*.npz
+
+# Árboles de versiones anteriores (pesados; la versión oficial está en outputs/models)
+outputs/v*/models/*.pkl

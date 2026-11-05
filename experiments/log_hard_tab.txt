@@ -1,0 +1,16 @@
+et_angles s0: hard 0.9369
+et_angles s1: hard 0.9422
+et_angles s2: hard 0.9360
+et_angles LOSO 0.9840 min 0.9653
+et_aug2 s0: hard 0.9493
+et_aug2 s1: hard 0.9507
+et_aug2 s2: hard 0.9560
+et_aug2 LOSO 0.9902 min 0.9787
+et_angles_aug2 s0: hard 0.9462
+et_angles_aug2 s1: hard 0.9547
+et_angles_aug2 s2: hard 0.9560
+et_angles_aug2 LOSO 0.9902 min 0.9840
+et_angles_aug4 s0: hard 0.9502
+et_angles_aug4 s1: hard 0.9587
+et_angles_aug4 s2: hard 0.9582
+et_angles_aug4 LOSO 0.9884 min 0.9787

@@ -1,0 +1,1 @@
+{"cfg": {"T": 40, "arch": "gru", "bs": 32, "d": 96, "epochs": 40, "groups": null, "h": 64, "lr": 0.002, "ls": 0.1, "mixup": 0.4, "p": 0.4, "p_ghost": 0.3, "p_mirror": 0.0, "p_mirror_bi": 0.5, "strength": 1.0, "warp": 0.3, "wd": 0.05}, "data": {"lens": 63284, "n": 1125, "y_sum": 2250}, "seed": 2}

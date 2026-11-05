@@ -1,0 +1,47 @@
+[
+ {
+  "name": "gru_strong",
+  "kind": "nn",
+  "cfg": {
+   "arch": "gru",
+   "h": 64,
+   "mixup": 0.4,
+   "warp": 0.3,
+   "strength": 1.5,
+   "epochs": 40,
+   "p": 0.4,
+   "p_mirror_bi": 0.5,
+   "p_ghost": 0.3,
+   "d": 96
+  },
+  "seeds": [
+   0
+  ],
+  "weight": 1.0
+ },
+ {
+  "name": "extratrees_small",
+  "kind": "tab",
+  "tab": "extratrees_small",
+  "groups": [
+   "pose",
+   "face_abs",
+   "face_local",
+   "lh_pos",
+   "lh_shape",
+   "rh_pos",
+   "rh_shape",
+   "lh_dist",
+   "rh_dist",
+   "vel",
+   "mask",
+   "lh_angles",
+   "rh_angles"
+  ],
+  "aug": 4,
+  "seeds": [
+   0
+  ],
+  "weight": 1.0
+ }
+]

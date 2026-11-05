@@ -39,12 +39,15 @@ class Base(nn.Module):
 
 
 class GRUNet(Base):
-    def __init__(self, n_in: int, n_cls: int = 5, d: int = 192, h: int = 128, p: float = 0.3, groups=None):
+    def __init__(self, n_in: int, n_cls: int = 5, d: int = 192, h: int = 128, p: float = 0.3, groups=None,
+                 layers: int = 2, bidir: bool = True):
         super().__init__(n_in, groups)
+        k = 2 if bidir else 1
         self.inp = nn.Sequential(nn.Dropout(0.1), nn.Linear(n_in, d), nn.LayerNorm(d), nn.GELU(), nn.Dropout(p))
-        self.rnn = nn.GRU(d, h, num_layers=2, batch_first=True, bidirectional=True, dropout=p)
-        self.att = nn.Linear(2 * h, 1)
-        self.head = nn.Sequential(nn.Dropout(p), nn.Linear(4 * h, n_cls))
+        self.rnn = nn.GRU(d, h, num_layers=layers, batch_first=True, bidirectional=bidir,
+                          dropout=p if layers > 1 else 0.0)
+        self.att = nn.Linear(k * h, 1)
+        self.head = nn.Sequential(nn.Dropout(p), nn.Linear(2 * k * h, n_cls))
 
     def encode(self, x):
         z, _ = self.rnn(self.inp(x))
@@ -82,4 +85,29 @@ class ConvTransformer(Base):
         return torch.cat([z.mean(1), z.max(1).values], -1)
 
 
-ARCHS = {"gru": GRUNet, "convtr": ConvTransformer}
+class TCNBlock(nn.Module):
+    def __init__(self, d: int, k: int, dil: int, p: float):
+        super().__init__()
+        self.conv = nn.Conv1d(d, d, k, padding=dil * (k // 2), dilation=dil)
+        self.bn = nn.BatchNorm1d(d)
+        self.drop = nn.Dropout(p)
+
+    def forward(self, x):  # (B,d,T)
+        return x + self.drop(nn.functional.gelu(self.bn(self.conv(x))))
+
+
+class TCN(Base):
+    """Red convolucional temporal con dilataciones 1-2-4-8 (campo receptivo de toda la seña)."""
+
+    def __init__(self, n_in: int, n_cls: int = 5, d: int = 96, p: float = 0.4, groups=None, **_):
+        super().__init__(n_in, groups)
+        self.inp = nn.Sequential(nn.Dropout(0.1), nn.Linear(n_in, d), nn.LayerNorm(d), nn.GELU(), nn.Dropout(p))
+        self.blocks = nn.Sequential(*[TCNBlock(d, 5, dl, p) for dl in (1, 2, 4, 8)])
+        self.head = nn.Sequential(nn.Dropout(p), nn.Linear(2 * d, n_cls))
+
+    def encode(self, x):
+        z = self.blocks(self.inp(x).transpose(1, 2))
+        return torch.cat([z.mean(2), z.max(2).values], -1)
+
+
+ARCHS = {"gru": GRUNet, "convtr": ConvTransformer, "tcn": TCN}

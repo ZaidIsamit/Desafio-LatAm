@@ -18,6 +18,27 @@ FACE_REFS = [I_NOSE, I_MOUTH, I_CHIN, I_FOREHEAD]
 
 GROUPS = ["pose", "face_abs", "face_local", "lh_pos", "lh_shape", "rh_pos", "rh_shape",
           "lh_dist", "rh_dist", "vel", "mask"]
+# grupos opcionales (no incluidos por defecto, para no alterar modelos ya entrenados)
+EXTRA_GROUPS = ["lh_angles", "rh_angles"]
+FINGER_CHAINS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]]
+
+
+def _unit(v: torch.Tensor) -> torch.Tensor:
+    return v / v.norm(dim=-1, keepdim=True).clamp_min(1e-6)
+
+
+def hand_angles(hand: torch.Tensor) -> torch.Tensor:
+    """hand (B,T,21,3) -> (B,T,22): flexión de cada articulación (coseno entre huesos
+    consecutivos, 15), apertura entre dedos vecinos (4) y normal de la palma (3)."""
+    out = []
+    for ch in FINGER_CHAINS:
+        bones = _unit(hand[:, :, ch[1:]] - hand[:, :, ch[:-1]])            # (B,T,4,3)
+        out.append((bones[:, :, 1:] * bones[:, :, :-1]).sum(-1))            # (B,T,3)
+    dirs = _unit(hand[:, :, [4, 8, 12, 16, 20]] - hand[:, :, [2, 5, 9, 13, 17]])
+    out.append((dirs[:, :, 1:] * dirs[:, :, :-1]).sum(-1))                  # (B,T,4)
+    normal = _unit(torch.cross(hand[:, :, 5] - hand[:, :, 0], hand[:, :, 17] - hand[:, :, 0], dim=-1))
+    out.append(normal)
+    return torch.cat(out, -1)
 
 
 def feature_groups(P: torch.Tensor, M: torch.Tensor) -> dict:
@@ -49,6 +70,8 @@ def feature_groups(P: torch.Tensor, M: torch.Tensor) -> dict:
         refs = xy[:, :, FACE_REFS]
         d = (pts[:, :, :, None] - refs[:, :, None]).norm(dim=-1)  # (B,T,6,4)
         G[f"{side}_dist"] = d.reshape(B, T, -1) * m
+        # 5b) ángulos de los dedos y orientación de la palma (opcional)
+        G[f"{side}_angles"] = hand_angles(hand) * m
     # 6) velocidades de pose y manos
     g = torch.cat([xy[:, :, :N_POSE]] + hands_xy, 2)
     v = torch.zeros_like(g)

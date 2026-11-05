@@ -5,7 +5,7 @@ from pathlib import Path
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ["data", "features", "models", "tabular", "train", "ensemble"]
+MODULES = ["data", "features", "models", "tabular", "train", "ensemble", "efficiency"]
 
 
 def module_code(name: str) -> str:
@@ -26,10 +26,11 @@ titles = {
             "Todo depende únicamente de la muestra individual, por lo que es inferencia legítima sobre test.",
     "features": "## 4. Features por fotograma y aumentaciones\n\n11 grupos de features (516 por fotograma) y aumentaciones geométricas en el espacio de landmarks, "
                 "incluida la **mano fantasma** (mano no dominante estática).",
-    "models": "## 5. Arquitecturas\n\nBiGRU con atención y Conv1D + Transformer. La estandarización de features se estima **solo** con el subconjunto de entrenamiento.",
-    "tabular": "## 6. Baseline tabular (referencia)\n\nEstadísticos temporales + ExtraTrees / regresión logística.",
+    "models": "## 5. Arquitecturas\n\n**BiGRU con atención (modelo final)**; Conv1D + Transformer y TCN se evaluaron y se descartaron. La estandarización de features se estima **solo** con el subconjunto de entrenamiento.",
+    "tabular": "## 6. Modelos tabulares\n\nEstadísticos temporales de las features + **ExtraTrees** (miembro del modelo final, entrenado también con copias aumentadas) y otros modelos de referencia.",
     "train": "## 7. Entrenamiento y validación Leave-One-Signer-Out",
-    "ensemble": "## 8. Ensamble, guardado de pesos e inferencia",
+    "ensemble": "## 8. Ensamble, guardado de pesos, energía (CodeCarbon) e inferencia",
+    "efficiency": "## 8.1 Medición de eficiencia (GFLOPs, parámetros, latencia)",
 }
 for m in MODULES:
     cells.append(md(titles[m]))

@@ -18,6 +18,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from lsc5.data import list_train, load_all  # noqa: E402
+from lsc5.features import EXTRA_GROUPS, GROUPS  # noqa: E402
 from lsc5.tabular import make_tabular, summarize  # noqa: E402
 from lsc5.train import DEFAULT, predict_proba, train_model  # noqa: E402
 
@@ -34,8 +35,21 @@ CONFIGS = {
     "gru_ghost_mix_warp": dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3}, seeds=(0, 1, 2)),
     "gru_ghost_strong":   dict(cfg={**GHOST, "strength": 1.5, "warp": 0.3}, seeds=(0, 1, 2)),
     "gru_ghost_60ep":     dict(cfg={**GHOST, "epochs": 60, "warp": 0.3}, seeds=(0, 1, 2)),
+    "gru_mw_angles":      dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "groups": GROUPS + EXTRA_GROUPS}, seeds=(0, 1, 2)),
+    "gru_mw_60ep":        dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "epochs": 60}, seeds=(0, 1, 2)),
+    "gru_mw_strong":      dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5}, seeds=(0, 1, 2)),
+    # --- eficiencia (desempate por GFLOPs y parámetros) ---
+    "gru_tiny":           dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "d": 64, "h": 32}, seeds=(0, 1, 2)),
+    "gru_T24":            dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "T": 24}, seeds=(0, 1, 2)),
+    "gru_tiny_T24":       dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "d": 64, "h": 32, "T": 24}, seeds=(0, 1, 2)),
+    "gru_l1":             dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "layers": 1}, seeds=(0, 1, 2)),
+    "gru_uni":            dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "bidir": False}, seeds=(0, 1, 2)),
+    "gru_T30":            dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "T": 30}, seeds=(0, 1, 2)),
+    "gru_l1_T30":         dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "layers": 1, "T": 30}, seeds=(0, 1, 2)),
+    "gru_mw_strong2":     dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 2.0}, seeds=(0, 1, 2)),
+    "tcn_mw":             dict(cfg={**GHOST, "arch": "tcn", "mixup": 0.4, "warp": 0.3}, seeds=(0, 1, 2)),
     "et":                 dict(tab="extratrees", seeds=(0,)),
-    "et_f01":             dict(tab="extratrees_f01", seeds=(0,)),
+    "et_f01":             dict(tab="extratrees_f01", seeds=(0, 1, 2)),
     "logreg":             dict(tab="logreg", seeds=(0,)),
 }
 
