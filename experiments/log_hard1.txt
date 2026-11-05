@@ -1,0 +1,5 @@
+et s0: acc L1-in 0.9431 (4s)
+gru_ghost s0: acc L1-in 0.9378 (160s)
+gru_ghost s1: acc L1-in 0.9360 (156s)
+gru_ghost s2: acc L1-in 0.9373 (163s)
+gru_ghost_mix s0: acc L1-in 0.9511 (161s)

@@ -1,0 +1,12 @@
+== gru_small_ghost_s12 {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3}, 'seeds': (1, 2)}
+  val M02: acc 0.9973 f1 0.9973 (262s)
+  val M03: acc 0.9973 f1 0.9973 (249s)
+  val M04: acc 0.9947 f1 0.9946 (212s)
+  MEAN acc 0.9964 f1 0.9964 min 0.9947
+
+== convtr_small_ghost_s12 {'canon': True, 'cfg': {'arch': 'convtr', 'epochs': 40, 'd': 96, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3}, 'seeds': (1, 2)}
+  val M02: acc 0.9173 f1 0.9154 (260s)
+  val M03: acc 1.0000 f1 1.0000 (288s)
+  val M04: acc 0.9973 f1 0.9973 (289s)
+  MEAN acc 0.9716 f1 0.9709 min 0.9173
+

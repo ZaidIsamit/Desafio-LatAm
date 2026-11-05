@@ -1,0 +1,41 @@
+[
+ {
+  "name": "gru_ghost",
+  "kind": "nn",
+  "cfg": {
+   "arch": "gru",
+   "h": 64,
+   "epochs": 40,
+   "p": 0.4,
+   "p_mirror_bi": 0.5,
+   "p_ghost": 0.3,
+   "d": 96
+  },
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "weight": 1.0
+ },
+ {
+  "name": "gru_ghost_mixup",
+  "kind": "nn",
+  "cfg": {
+   "arch": "gru",
+   "h": 64,
+   "mixup": 0.4,
+   "epochs": 40,
+   "p": 0.4,
+   "p_mirror_bi": 0.5,
+   "p_ghost": 0.3,
+   "d": 96
+  },
+  "seeds": [
+   0,
+   1,
+   2
+  ],
+  "weight": 1.0
+ }
+]

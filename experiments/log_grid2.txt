@@ -1,0 +1,24 @@
+== gru_small_bi {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5}}
+  val M02: acc 1.0000 f1 1.0000 (92s)
+  val M03: acc 0.9333 f1 0.9314 (95s)
+  val M04: acc 0.9413 f1 0.9393 (95s)
+  MEAN acc 0.9582 f1 0.9569 min 0.9333
+
+== gru_small_bi_mix {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'mixup': 0.4}}
+  val M02: acc 0.9653 f1 0.9651 (99s)
+  val M03: acc 0.9307 f1 0.9288 (97s)
+  val M04: acc 0.9653 f1 0.9657 (94s)
+  MEAN acc 0.9538 f1 0.9532 min 0.9307
+
+== gru_small_mir {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror': 0.5}}
+  val M02: acc 0.9707 f1 0.9705 (82s)
+  val M03: acc 0.9280 f1 0.9249 (87s)
+  val M04: acc 0.9467 f1 0.9457 (86s)
+  MEAN acc 0.9484 f1 0.9470 min 0.9280
+
+== gru_small_inv {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'groups': ['face_local', 'lh_pos', 'lh_shape', 'rh_pos', 'rh_shape', 'lh_dist', 'rh_dist', 'vel', 'mask']}}
+  val M02: acc 0.9840 f1 0.9839 (85s)
+  val M03: acc 0.9333 f1 0.9314 (84s)
+  val M04: acc 0.9253 f1 0.9228 (85s)
+  MEAN acc 0.9476 f1 0.9460 min 0.9253
+

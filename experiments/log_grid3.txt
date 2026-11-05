@@ -1,0 +1,18 @@
+== gru_small_ghost {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3}}
+  val M02: acc 0.9973 f1 0.9973 (95s)
+  val M03: acc 1.0000 f1 1.0000 (111s)
+  val M04: acc 1.0000 f1 1.0000 (143s)
+  MEAN acc 0.9991 f1 0.9991 min 0.9973
+
+== convtr_small_ghost {'canon': True, 'cfg': {'arch': 'convtr', 'epochs': 40, 'd': 96, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3}}
+  val M02: acc 0.9760 f1 0.9757 (127s)
+  val M03: acc 1.0000 f1 1.0000 (116s)
+  val M04: acc 1.0000 f1 1.0000 (119s)
+  MEAN acc 0.9920 f1 0.9919 min 0.9760
+
+== gru_small_ghost_mix {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3, 'mixup': 0.4}}
+  val M02: acc 1.0000 f1 1.0000 (117s)
+  val M03: acc 1.0000 f1 1.0000 (114s)
+  val M04: acc 1.0000 f1 1.0000 (115s)
+  MEAN acc 1.0000 f1 1.0000 min 1.0000
+

@@ -1,0 +1,20 @@
+# Datos del desafío: NO redistribuir (compromiso ético, punto 4) y demasiado pesados para GitHub
+Dataset/
+*.zip
+*.mp4
+*.npy
+*.npz
+
+# Documentos entregados por la organización
+Documentos/
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Logs y artefactos temporales
+*.log
+experiments/hard/
+!experiments/results/*_oof.npy
+outputs/test_probs.npy

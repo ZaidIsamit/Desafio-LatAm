@@ -1,0 +1,19 @@
+== gru {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40}}
+  val M02: acc 0.9787 f1 0.9784 (113s)
+  val M03: acc 0.9333 f1 0.9314 (110s)
+  val M04: acc 0.9253 f1 0.9232 (104s)
+  MEAN acc 0.9458 f1 0.9443 min 0.9253
+
+== convtr {'canon': True, 'cfg': {'arch': 'convtr', 'epochs': 40}}
+  val M02: acc 0.9360 f1 0.9358 (187s)
+  val M03: acc 0.9307 f1 0.9291 (126s)
+  val M04: acc 0.9040 f1 0.9029 (108s)
+  MEAN acc 0.9236 f1 0.9226 min 0.9040
+
+== gru_nocanon_mirror {'canon': False, 'cfg': {'arch': 'gru', 'epochs': 40, 'p_mirror': 0.5}}
+  val M02: acc 0.9973 f1 0.9973 (116s)
+  val M03: acc 0.9120 f1 0.9049 (111s)
+  val M04: acc 0.9413 f1 0.9400 (104s)
+  MEAN acc 0.9502 f1 0.9474 min 0.9120
+
+== gru_noaug {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'strength': 0.0}}
