@@ -22,3 +22,5 @@ outputs/test_probs.npy
 
 # Árboles de versiones anteriores (pesados; la versión oficial está en outputs/models)
 outputs/v*/models/*.pkl
+experiments/analysis/folds/
+REPORTE_TECNICO.html

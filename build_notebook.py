@@ -5,7 +5,7 @@ from pathlib import Path
 import nbformat as nbf
 
 ROOT = Path(__file__).resolve().parent
-MODULES = ["data", "features", "models", "tabular", "train", "ensemble", "efficiency"]
+MODULES = ["data", "features", "models", "tabular", "train", "ensemble", "efficiency", "analysis"]
 
 
 def module_code(name: str) -> str:
@@ -31,6 +31,7 @@ titles = {
     "train": "## 7. Entrenamiento y validación Leave-One-Signer-Out",
     "ensemble": "## 8. Ensamble, guardado de pesos, energía (CodeCarbon) e inferencia",
     "efficiency": "## 8.1 Medición de eficiencia (GFLOPs, parámetros, latencia)",
+    "analysis": "## 8.2 Herramientas de análisis: parámetros de la seña y robustez",
 }
 for m in MODULES:
     cells.append(md(titles[m]))

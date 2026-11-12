@@ -75,3 +75,23 @@ Más búsqueda de eficiencia: una **BiGRU de 1 capa** (en vez de 2) resultó **m
 | Energía de entrenamiento (tu PC) | 0,0035 kWh · 157 s | **0,0024 kWh · 109 s** |
 
 Descartadas, por perder precisión: GRU unidireccional, 30 pasos temporales y ExtraTrees de 100 árboles. La v4 queda respaldada en `outputs/v4/`.
+
+---
+
+## Actualización (5 nov, tarde): versión 6 = versión OFICIAL
+
+**Hallazgo: el rostro identifica a la persona, no a la seña.** La misma red **sin** features faciales mejora en las 3 semillas en la validación exigente (de 97,7 % a 99,45 % de media). Con eso, **una sola red** supera a todos los ensambles anteriores:
+
+| | v5 | **v6 (oficial)** |
+|---|---|---|
+| Composición | GRU + ExtraTrees | **1 GRU sin rostro (100 % deep learning)** |
+| Validación exigente | 99,16 % | **99,45 %** (99,82 % con la semilla usada) |
+| LOSO | 99,91 % | **99,91 %** |
+| GFLOPs | 0,010 | **0,0086** |
+| Parámetros | 255 mil | **99 mil** |
+| Latencia | 59 ms | **12 ms** |
+
+**Diferenciadores nuevos:**
+- Análisis lingüístico de los parámetros de la LSC: la configuración domina; Hola depende de la ubicación.
+- Pruebas de robustez: 99,5 % con la mitad de las manos perdidas y 99,6 % con la cámara inclinada 20°.
+- 6 figuras profesionales y el reporte en PDF (`REPORTE_TECNICO.pdf`).

@@ -46,6 +46,10 @@ CONFIGS = {
     "gru_uni":            dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "bidir": False}, seeds=(0, 1, 2)),
     "gru_T30":            dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "T": 30}, seeds=(0, 1, 2)),
     "gru_l1_T30":         dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "layers": 1, "T": 30}, seeds=(0, 1, 2)),
+    # --- v6: poda guiada por el análisis fonológico ---
+    "gru_l1_noface":      dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "layers": 1,
+                                    "groups": ["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"]}, seeds=(0, 1, 2)),
+    "gru_l1_d64":         dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 1.5, "layers": 1, "d": 64}, seeds=(0, 1, 2)),
     "gru_mw_strong2":     dict(cfg={**GHOST, "mixup": 0.4, "warp": 0.3, "strength": 2.0}, seeds=(0, 1, 2)),
     "tcn_mw":             dict(cfg={**GHOST, "arch": "tcn", "mixup": 0.4, "warp": 0.3}, seeds=(0, 1, 2)),
     "et":                 dict(tab="extratrees", seeds=(0,)),

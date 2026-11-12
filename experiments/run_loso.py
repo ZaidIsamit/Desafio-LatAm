@@ -50,6 +50,8 @@ CONFIGS = {
     "gru_mw_strong_3s": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5), seeds=(0, 1, 2)),
     "gru_strong_s0": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5), seeds=(0,)),
     "gru_l1_s0": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5, layers=1), seeds=(0,)),
+    "gru_l1_noface_s0": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4, warp=0.3, strength=1.5, layers=1,
+                             groups=["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"]), seeds=(0,)),
     "gru_small_ghost_mix": dict(canon=True, cfg=dict(arch="gru", epochs=40, d=96, h=64, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, mixup=0.4)),
 }
 

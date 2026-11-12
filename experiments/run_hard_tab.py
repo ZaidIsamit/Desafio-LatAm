@@ -24,6 +24,8 @@ CONFIGS = {
     "et_angles_aug2": dict(groups=GROUPS + EXTRA_GROUPS, aug=2),
     "et_angles_aug4": dict(groups=GROUPS + EXTRA_GROUPS, aug=4),
     "et_small_aug4":  dict(groups=GROUPS + EXTRA_GROUPS, aug=4, kind="extratrees_small"),
+    "et_noface_aug4": dict(groups=["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"] + EXTRA_GROUPS,
+                           aug=4, kind="extratrees_small"),
     "et_tiny_aug4":   dict(groups=GROUPS + EXTRA_GROUPS, aug=4, kind="extratrees_tiny"),
 }
 

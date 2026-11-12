@@ -1,21 +1,15 @@
 {
- "gflops_per_sample": 0.010241268,
- "nn_params": 113446,
- "tree_params": 141357,
- "total_params": 254803,
- "tree_nodes": 40302,
- "latency_ms_batch1_cpu_1thread": 59.40432899980806,
+ "gflops_per_sample": 0.00862032,
+ "nn_params": 99430,
+ "tree_params": 0,
+ "total_params": 99430,
+ "tree_nodes": 0,
+ "latency_ms_batch1_cpu_1thread": 11.773485000012442,
  "members": [
   {
-   "model": "gru_strong_s0",
-   "flops": 9447520,
-   "params": 113446
-  },
-  {
-   "model": "extratrees_small_s0",
-   "flops": 365348,
-   "tree_nodes": 40302,
-   "comparisons": 1908.5599999999993
+   "model": "gru_noface_s0",
+   "flops": 8191920,
+   "params": 99430
   }
  ]
 }

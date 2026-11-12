@@ -1,0 +1,4 @@
+et_noface_aug4 s0: hard 0.9493
+et_noface_aug4 s1: hard 0.9471
+et_noface_aug4 s2: hard 0.9458
+et_noface_aug4 LOSO 0.9911 min 0.9813

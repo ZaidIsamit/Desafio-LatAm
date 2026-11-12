@@ -1,0 +1,6 @@
+gru_l1_noface s0: acc L1-in 0.9982 (98s)
+gru_l1_noface s1: acc L1-in 0.9898 (95s)
+gru_l1_noface s2: acc L1-in 0.9956 (92s)
+gru_l1_d64 s0: acc L1-in 0.9676 (98s)
+gru_l1_d64 s1: acc L1-in 0.9738 (88s)
+gru_l1_d64 s2: acc L1-in 0.9716 (86s)

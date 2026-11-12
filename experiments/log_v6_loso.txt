@@ -1,0 +1,6 @@
+== gru_l1_noface_s0 {'canon': True, 'cfg': {'arch': 'gru', 'epochs': 40, 'd': 96, 'h': 64, 'p': 0.4, 'p_mirror_bi': 0.5, 'p_ghost': 0.3, 'mixup': 0.4, 'warp': 0.3, 'strength': 1.5, 'layers': 1, 'groups': ['pose', 'lh_pos', 'lh_shape', 'rh_pos', 'rh_shape', 'lh_dist', 'rh_dist', 'vel']}, 'seeds': (0,)}
+  val M02: acc 1.0000 f1 1.0000 (107s)
+  val M03: acc 1.0000 f1 1.0000 (67s)
+  val M04: acc 0.9973 f1 0.9973 (63s)
+  MEAN acc 0.9991 f1 0.9991 min 0.9973
+

@@ -5,73 +5,68 @@
 
 ## 1. Resumen
 
-Se construyó un clasificador de 5 señas (Café, Aromática, Hola, Qué necesitas, Con gusto) sobre los landmarks de MediaPipe Holistic entregados por la organización. El modelo final (v5) combina **una red BiGRU de una capa con atención** y **un ExtraTrees compacto**, cuyas probabilidades se promedian.
+Se construyó un clasificador de 5 señas (Café, Aromática, Hola, Qué necesitas, Con gusto) sobre los landmarks de MediaPipe Holistic entregados por la organización. El modelo final es **una sola red BiGRU de una capa con atención** (deep learning) que analiza **manos y brazos**; no usa el rostro.
 
 | Métrica | Valor |
 |---|---|
 | **Accuracy LOSO** (entrena con 2 firmantes, valida con 1) | **99,91 %** (1 error en 1.125; macro-F1 99,91 %) |
-| **Accuracy exigente** (entrena con 1 firmante, valida con 2) | **99,16 %** de media sobre semillas (99,02 % con las semillas usadas) |
-| **GFLOPs por muestra** (batch 1, incluye preprocesamiento propio) | **0,0102** |
-| **Parámetros** (red 113.446 + árboles 141.357) | **254.803** |
-| Latencia por muestra (CPU, 1 hilo, desde el `.npy`) | 59 ms |
-| **Energía de entrenamiento** (CodeCarbon) | 0,0024 kWh · 0,63 g CO₂eq · 109 s (referencia en AMD Ryzen 7 3700X; ver §7) |
+| **Accuracy exigente** (entrena con 1 firmante, valida con 2) | **99,82 %** con la semilla usada; 99,45 % de media sobre 3 semillas |
+| **GFLOPs por muestra** (batch 1, incluye preprocesamiento propio) | **0,0086** |
+| **Parámetros** | **99.430** |
+| Latencia por muestra (CPU, 1 hilo, desde el `.npy`) | 12 ms |
+| **Energía de entrenamiento** (CodeCarbon) | 0,0024 kWh · 0,61 g CO₂eq · 104 s (referencia en AMD Ryzen 7 3700X; ver §7) |
 
-Las mejoras no vinieron de una arquitectura compleja, sino de diagnosticar **por qué** fallaba la generalización entre personas:
-- canonicalización de la mano dominante;
-- aumentación de "mano fantasma";
-- dos familias de modelos que se equivocan en muestras distintas.
+Las mejoras no vinieron de una arquitectura compleja, sino de **diagnosticar por qué fallaba la generalización entre personas** y corregir cada causa:
+1. **Lateralidad:** un firmante es zurdo, así que la mano dominante se canonicaliza.
+2. **Atajo de la segunda mano:** se corrige con la aumentación "mano fantasma".
+3. **Identidad facial:** las features del rostro identifican a la persona, no a la seña, así que se eliminan.
 
-Entre configuraciones de desempeño equivalente se eligió **la más eficiente**.
+En paralelo se recorrió de forma sistemática la frontera precisión–costo: 6 versiones y más de 40 experimentos.
+
+![Precisión vs. costo por versión](figures/pareto.png)
 
 ## 2. Datos y verificación
 
 - 1.125 muestras de entrenamiento: firmantes M02, M03 y M04; 75 por seña y firmante; 3 vistas.
 - Test: 375 muestras anónimas de un cuarto firmante.
 - Todos los `.npy` tienen forma `(n_fotogramas, 1662)`, sin NaN, con 33–97 fotogramas. Los videos son 1920×1080 a 24 fps y el número de fotogramas coincide con los landmarks.
-- Mano no detectada = vector de ceros. La mano dominante aparece en ~50–70 % de los fotogramas.
-- **Hallazgo crítico:** M02 firma con la mano izquierda y M03/M04 con la derecha. Un modelo ingenuo validado en M02 obtiene apenas 22–36 %.
+- **Hallazgo:** M02 firma con la mano izquierda y M03/M04 con la derecha. Un modelo ingenuo validado en M02 obtiene apenas 22–36 %.
 
 ## 3. Preprocesamiento (determinista, muestra por muestra)
 
-1. Selección de 85 puntos: 7 de pose superior, 36 del rostro (línea media y 14 pares simétricos verificados empíricamente) y 2×21 de manos.
+1. Selección de 85 puntos: 7 de pose superior, 36 del rostro y 2×21 de manos.
 2. Coordenadas isotrópicas (x·16/9) y **marco corporal**: origen en el punto medio de los hombros y escala igual al ancho de hombros (medianas temporales de la propia muestra).
-3. Interpolación lineal de huecos cortos (≤6 fotogramas) en la detección de manos; máscara de presencia por mano.
-4. **Canonicalización de lateralidad:** puntaje = 2·presencia + recorrido de la muñeca + 2·altura media de cada mano. Si domina la izquierda, la muestra se refleja (x→−x con intercambio de puntos simétricos y de manos). Acierta en 1.114/1.125 muestras de entrenamiento; los 11 fallos están en las señas bimanuales.
-5. Remuestreo temporal lineal a 40 fotogramas (30 para el resumen tabular).
+3. Interpolación de huecos cortos (≤6 fotogramas) en la detección de manos; máscara de presencia por mano.
+4. **Canonicalización de lateralidad:** puntaje = 2·presencia + recorrido de la muñeca + 2·altura media de cada mano. Si domina la izquierda, la muestra se refleja (x→−x con intercambio de puntos simétricos y de manos). Acierta en 1.114/1.125 muestras de entrenamiento; los fallos están en señas bimanuales.
+5. Remuestreo temporal lineal a 40 fotogramas.
 
 Ninguna transformación usa estadísticas de un conjunto de datos: se aplican igual a cada muestra de test, como parte de la inferencia.
 
-## 4. Features y modelos
+![Canonicalización de la mano dominante y aumentación «mano fantasma»](figures/canonicalizacion.png)
 
-**Features por fotograma:**
-- Pose y rostro en el marco corporal.
-- Rostro local (relativo a la nariz y escalado por la distancia entre ojos).
-- Posición de cada mano.
+## 4. Modelo
+
+**Features por fotograma (370):**
+- Pose superior y posición de cada mano en el marco corporal.
 - Forma de cada mano (relativa a la muñeca y normalizada por el tamaño de la palma).
 - Distancias de muñeca y yemas a nariz, boca, mentón y frente.
 - Velocidades de pose y manos.
-- Máscaras de presencia.
-- **Solo en el ExtraTrees:** ángulos de flexión de cada articulación de los dedos, apertura entre dedos y normal de la palma (22 por mano).
 
-En total son 516 features por fotograma para la red y 560 para el ExtraTrees. La estandarización se estima **solo con los datos de entrenamiento**.
+La estandarización se estima **solo con los datos de entrenamiento**.
 
-**Miembro 1: BiGRU (deep learning).**
-- Arquitectura: Dropout → Linear(516→96) → LayerNorm → GELU → BiGRU de **1 capa** (64 unidades por dirección) → pooling por atención + max → Linear(5). Tiene 113.446 parámetros.
-- Entrenamiento: AdamW (lr 2e-3, weight decay 0,05), OneCycle, 40 épocas, batch 32, label smoothing 0,1 y **mixup** (α = 0,4).
-- Aumentaciones (solo entrenamiento, intensidad ×1,5):
-  - rotación, escala, anisotropía, traslación y ruido;
-  - rotación y escala local de cada mano;
-  - recorte temporal y **deformación temporal** no lineal;
-  - pérdida simulada de detección de una mano;
-  - **espejo de señas bimanuales** (Aromática, Qué necesitas) con p = 0,5;
-  - **mano fantasma** (p = 0,3): si la mano no dominante está ausente, se inserta una mano estática en una posición aleatoria del torso.
+**Arquitectura:** Dropout → Linear(370→96) → LayerNorm → GELU → BiGRU de 1 capa (64 unidades por dirección) → pooling por atención + max → Linear(5). Tiene 99.430 parámetros.
 
-**Miembro 2: ExtraTrees compacto.**
-- 200 árboles, max_features = 0,1 y min_samples_leaf = 2.
-- Entrada: media, desvío, mínimo, máximo y media en 3 tramos temporales de cada feature (3.920 valores).
-- Se entrena con las 1.125 muestras **más 4 copias aumentadas** de cada una, con las mismas aumentaciones que la red.
+**Entrenamiento:** AdamW (lr 2e-3, weight decay 0,05), OneCycle, 40 épocas, batch 32, label smoothing 0,1 y **mixup** (α = 0,4).
 
-**Decisión:** promedio de las probabilidades de los dos miembros y elección de la clase de mayor probabilidad. No hay umbrales.
+**Aumentaciones** (solo entrenamiento, intensidad ×1,5):
+- rotación, escala, anisotropía, traslación y ruido;
+- rotación y escala local de cada mano;
+- recorte y **deformación temporal** no lineal;
+- pérdida simulada de detección de una mano;
+- **espejo de las señas bimanuales** (Aromática, Qué necesitas) con p = 0,5;
+- **mano fantasma** (p = 0,3): si la mano no dominante está ausente, se inserta una mano estática en el torso, para que el modelo no use "hay una segunda mano" como atajo.
+
+**Decisión:** la clase con mayor probabilidad. No hay umbrales.
 
 ## 5. Validación y selección de modelo
 
@@ -87,74 +82,88 @@ En total son 516 features por fotograma para la red y 560 para el ExtraTrees. La
 | v2 | 3 BiGRU + 3 ExtraTrees | 98,7 % | 99,8 % | 0,048 | 1,20 M |
 | v3 | 3 BiGRU fuertes + 3 ExtraTrees aumentados | 99,1 % | 99,9 % | 0,048 | 2,83 M |
 | v4 | 1 BiGRU (2 capas) + 1 ExtraTrees compacto | 99,0 %* | 99,9 % | 0,016 | 0,33 M |
-| **v5 (final)** | **1 BiGRU (1 capa) + 1 ExtraTrees compacto** | **99,2 %*** | **99,9 %** | **0,010** | **0,25 M** |
+| v5 | 1 BiGRU (1 capa) + 1 ExtraTrees compacto | 99,2 %* | 99,9 % | 0,010 | 0,25 M |
+| **v6 (final)** | **1 BiGRU (1 capa) sin rostro** | **99,45 %*** | **99,9 %** | **0,0086** | **0,10 M** |
 
-\* Media sobre las 9 combinaciones de semillas (red × árboles).
+\* Media sobre semillas.
 
-**Selección por eficiencia.** Se evaluaron todas las combinaciones de semillas:
+**Hallazgo central: el rostro identifica a la persona, no a la seña.**
+- La misma red, sin las features del rostro, mejora en la validación exigente en **las 3 semillas**: de 97,7 % a 99,45 % de media.
+- Con solo 3 firmantes, la geometría facial (propia de cada persona) le permitía al modelo memorizar quién firmaba.
+- Sin ella, una sola red supera a todos los ensambles anteriores y se elimina el modelo de árboles (−61 % de parámetros).
 
-| Combinación (con ExtraTrees compacto) | Exigente (media) | GFLOPs |
-|---|---|---|
-| 3 BiGRU de 2 capas + 3 ExtraTrees | 99,1 % | 0,047 |
-| 1 BiGRU de 2 capas + 1 ExtraTrees | 99,0 % | 0,016 |
-| **1 BiGRU de 1 capa + 1 ExtraTrees** | **99,2 %** | **0,010** |
-| 1 BiGRU unidireccional + 1 ExtraTrees | 99,0 % | 0,0097 |
-| 1 BiGRU de 1 capa con 30 pasos + 1 ExtraTrees | 99,0 % | 0,0079 |
+![Con vs. sin rostro](figures/rostro.png)
 
-- Usar varias semillas no mejora de forma significativa (<0,1 punto, ≈2 muestras), así que se eligió 1 + 1.
-- La BiGRU de **una** capa es a la vez más precisa y 39 % más barata que la de dos.
-- Las variantes aún más baratas (unidireccional, 30 pasos temporales, 64/32 unidades, ExtraTrees de 100 árboles) pierden 0,1–0,4 puntos. Como la accuracy es el primer criterio, se descartaron.
-
-**Diagnóstico que motivó la mano fantasma:** sin esta aumentación, los errores de la red se concentraban en *Con gusto* en una sola vista por firmante (M03-V01: 25 de 25 errores). En esas grabaciones la mano no dominante está visible pero casi inmóvil, y la red la confundía con una seña bimanual.
-
-**Descartes justificados** (detalle en el notebook):
-- Conv1D+Transformer, inestable entre semillas.
+**Otros descartes, con evidencia** (detalle en el notebook):
+- Conv1D+Transformer (inestable entre semillas).
 - TCN.
-- Espejo aleatorio en todas las clases.
-- Quitar las features absolutas.
+- GRU unidireccional, de 30 o 24 pasos o más angosta: más baratas, pero pierden 0,2–0,6 puntos.
 - Test-time augmentation.
 - Regresión logística.
-- 60 épocas o aumentación ×2,0: mejoran la red sola, pero no el ensamble.
+- ExtraTrees junto a la GRU sin rostro: no mejora.
+
+![Matriz de confusión LOSO](figures/confusion_loso.png)
 
 ## 6. Eficiencia (criterios de desempate)
 
-- **GFLOPs por muestra = 0,0102** (batch 1). Conteo analítico, verificado contra `torch.utils.flop_counter`, con 1 multiplicación-suma = 2 FLOPs:
+- **GFLOPs por muestra = 0,0086** (batch 1). Conteo analítico, verificado contra `torch.utils.flop_counter`, con 1 multiplicación-suma = 2 FLOPs:
 
   | Componente | MFLOPs |
   |---|---|
-  | BiGRU (capas lineales, compuertas y atención) | 9,0 |
-  | Cálculo de features (estimación conservadora) | 0,4 |
+  | BiGRU (proyección, compuertas, atención y cabeza) | 7,9 |
+  | Cálculo de features (estimación conservadora) | 0,3 |
   | Preprocesamiento propio | 0,4 |
-  | ExtraTrees (~1.900 comparaciones + resumen) | 0,4 |
 
   No incluye la extracción con MediaPipe, porque los landmarks los entregó la organización.
-- **Parámetros = 254.803:**
-  - red: 113.446;
-  - árboles: 141.357 (umbral e índice de feature por nodo interno, 5 probabilidades por hoja).
-- **Latencia:** 59 ms por muestra en CPU con un solo hilo, desde el `.npy` crudo hasta la predicción.
+- **Parámetros = 99.430.**
+- **Latencia:** 12 ms por muestra en CPU con un solo hilo, desde el `.npy` crudo hasta la predicción.
+- **Resultado:** frente a la primera versión, **11 veces menos operaciones y 11 veces menos parámetros**, con mayor precisión.
 
 ## 7. Energía de entrenamiento (CodeCarbon)
 
 El entrenamiento completo (`fit_members(..., track_energy=True)`) se mide con CodeCarbon (`OfflineEmissionsTracker`, país COL). Se guardan `outputs/models/energy.json` y `emissions.csv`.
 
-- **Medición de referencia** (AMD Ryzen 7 3700X, solo CPU): **0,0024 kWh**, **0,63 g CO₂eq**, 109 s.
+- **Medición de referencia** (AMD Ryzen 7 3700X, solo CPU): **0,0024 kWh**, **0,61 g CO₂eq**, 104 s.
 - **Medición oficial en el clúster UNAB:** *[completar tras ejecutar el notebook con `RETRAIN=True` en el clúster: kWh, g CO₂eq, duración y hardware]*.
 
-## 8. Integridad y uso responsable
+## 8. ¿Qué aprendió el modelo? Parámetros de la seña y robustez
 
-- El test se usó **exclusivamente para inferencia**, una vez fijados los modelos. No se usó para entrenar, normalizar, ajustar umbrales ni seleccionar modelos, y no se inspeccionó la distribución de sus predicciones.
+**Parámetros fonológicos.** Las lenguas de señas se describen por configuración, orientación, ubicación, movimiento y rasgos no manuales. Con los modelos LOSO, sobre el firmante no visto, se desordenan entre videos las features de cada parámetro y se mide la caída de acierto:
+- La **configuración** de la mano es el parámetro principal (45 puntos en promedio).
+- **Hola** se reconoce sobre todo por su **ubicación** junto a la frente (56 puntos).
+- El **movimiento** pesa sobre todo en **Aromática**.
+
+Es coherente con la descripción lingüística de estas señas.
+
+![Parámetros de la seña](figures/parametros_lsc.png)
+
+**Robustez.** Se perturban los landmarks crudos del firmante no visto (LOSO):
+
+| Condición | Accuracy |
+|---|---|
+| 50 % de detecciones de mano perdidas | **99,5 %** |
+| Cámara inclinada 20° | **99,6 %** |
+| Velocidad de ejecución ×0,5 a ×2 | **99,7–100 %** |
+| Ruido de 1–2 % del ancho de imagen en cada punto | 97,6 % |
+
+![Robustez](figures/robustez.png)
+
+## 9. Integridad y uso responsable
+
+- El test se usó **exclusivamente para inferencia**, una vez fijado el modelo. No se usó para entrenar, normalizar, ajustar umbrales ni seleccionar modelos, y no se inspeccionó la distribución de sus predicciones.
 - No se usaron nombres originales, metadatos ni ningún archivo que pudiera revelar etiquetas del test.
-- Solo se usaron los datos oficiales; no hay datos externos ni modelos preentrenados.
+- Solo se usaron los datos oficiales; no hay datos externos ni modelos preentrenados. Las figuras muestran únicamente esqueletos de manos y brazos, sin rostro.
 - No se intentó identificar a las personas grabadas ni se redistribuyeron los datos: el repositorio de código excluye la carpeta del dataset.
 
-## 9. Limitaciones
+## 10. Limitaciones
 
 - 5 señas aisladas y 4 personas: un buen resultado mide el desempeño en el firmante reservado, no la generalización a toda la población.
 - Las tres vistas de una ejecución están correlacionadas, así que hay menos ejecuciones independientes que videos.
+- **Prescindir del rostro es válido para estas 5 señas**, cuyos rasgos no manuales aportan poco. En un vocabulario mayor de LSC, la expresión facial es gramaticalmente relevante y habría que modelarla con features normalizadas por persona.
 - La canonicalización es heurística; con un firmante que use ambas manos de forma muy simétrica, la orientación puede quedar invertida (mitigado con el espejo de señas bimanuales).
-- Al usar un solo modelo de cada tipo, el desempeño varía algo más entre semillas (exigente: 98,8–99,5 %) que con el ensamble de 3 + 3. Es el costo asumido a cambio de 4,7 veces menos GFLOPs.
+- Un único modelo varía algo entre semillas (exigente: 99,0–99,8 %).
 
-## 10. Reproducibilidad
+## 11. Reproducibilidad
 
 - Python 3.14, PyTorch 2.15 (CPU), scikit-learn 1.8, NumPy 2.4, CodeCarbon 3.3; semillas fijas. Reentrenar en la misma CPU reproduce exactamente los mismos pesos (verificado).
 - `LSC5_solucion.ipynb` es autocontenido.
@@ -162,5 +171,5 @@ El entrenamiento completo (`fit_members(..., track_energy=True)`) se mide con Co
   - Con `RETRAIN=True` reentrena (~2 min en CPU) midiendo la energía.
 - El código fuente está en `lsc5/`.
   - `train_final.py` produce el mismo resultado desde la línea de comandos.
-  - `experiments/` contiene ambas validaciones y la bitácora completa.
-  - Las versiones anteriores quedan en `outputs/v1` a `v4`.
+  - `experiments/` contiene ambas validaciones, el análisis y la bitácora completa.
+  - Las versiones anteriores quedan en `outputs/v1` a `v5`.

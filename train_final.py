@@ -20,14 +20,15 @@ OUT = ROOT / "outputs"
 MODELS = OUT / "models"
 
 GHOST = dict(epochs=40, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, d=96)
-# Versión 5 (final): BiGRU de 1 capa + ExtraTrees compacto.
-# Validación exigente (entrena con 1 firmante, valida con 2; media sobre semillas):
-#   v4 (BiGRU 2 capas) 99,00 % · 16,2 MFLOPs   ->   v5 (BiGRU 1 capa) 99,16 % · 10,2 MFLOPs
-# LOSO: 99,91 % (1 error en 1.125). Versiones anteriores en outputs/v1 ... outputs/v4.
+# Versión 6 (final): UNA BiGRU de 1 capa SIN features del rostro (100 % deep learning).
+# Hallazgo: las features faciales identifican a la persona más que a la seña; al quitarlas la red
+# generaliza mejor a firmantes nuevos. Validación exigente (entrena con 1 firmante, valida con 2;
+# media de 3 semillas): v5 99,16 % -> v6 99,45 %. LOSO 99,91 %. ~8,6 MFLOPs/muestra, 99.430 parámetros.
+# Versiones anteriores en outputs/v1 ... outputs/v5.
+NO_FACE = ["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"]
 MEMBERS = [
-    dict(name="gru_strong", kind="nn",
-         cfg=dict(arch="gru", h=64, layers=1, mixup=0.4, warp=0.3, strength=1.5, **GHOST), seeds=[0], weight=1.0),
-    dict(name="extratrees_small", kind="tab", tab="extratrees_small", groups=GROUPS + EXTRA_GROUPS, aug=4,
+    dict(name="gru_noface", kind="nn",
+         cfg=dict(arch="gru", h=64, layers=1, mixup=0.4, warp=0.3, strength=1.5, groups=NO_FACE, **GHOST),
          seeds=[0], weight=1.0),
 ]
 

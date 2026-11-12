@@ -33,17 +33,27 @@ if HARD.exists():
         "ENSAMBLE v2 (GRU mixup+warp + ExtraTrees)": "gru_ghost_mix_warp+et_f01",
         "ENSAMBLE v3 (3 GRU fuertes + 3 ExtraTrees aumentados)": "gru_mw_strong+et_angles_aug4",
         "ENSAMBLE v4 (1 GRU 2 capas + 1 ExtraTrees compacto)": "gru_mw_strong@0+et_small_aug4@0",
-        "ENSAMBLE v5 FINAL (1 GRU 1 capa + 1 ExtraTrees compacto)": "gru_l1@0+et_small_aug4@0",
+        "ENSAMBLE v5 (1 GRU 1 capa + 1 ExtraTrees compacto)": "gru_l1@0+et_small_aug4@0",
+        "GRU 1 capa con rostro (ensamble de 3 semillas)": "gru_l1",
+        "MODELO v6 FINAL: GRU 1 capa SIN rostro (semilla 0)": "gru_l1_noface@0",
     }
     tabla = pd.DataFrame({k: hard_eval(v) for k, v in candidatos.items()}).T
     display(tabla.round(4)) if "display" in globals() else print(tabla.round(4).to_string())
 
     # Selección por eficiencia: media sobre las 9 combinaciones de semillas (red x árboles)
     from itertools import product
-    MFLOPS = {"gru_mw_strong": 16.2, "gru_l1": 10.2, "gru_uni": 9.7, "gru_l1_T30": 7.9}
+    MFLOPS = {"gru_mw_strong": 16.2, "gru_l1": 10.2, "gru_uni": 9.7, "gru_l1_T30": 7.9}  # + ExtraTrees
     filas = {}
     for g, mf in MFLOPS.items():
         accs = [hard_eval(f"{g}@{a}+et_small_aug4@{b}")["media"] for a, b in product(range(3), range(3))]
         filas[g] = dict(media=np.mean(accs), minimo=np.min(accs), MFLOPs_por_muestra=mf)
     print("\nRed (+ ExtraTrees compacto), media y mínimo sobre semillas:")
     print(pd.DataFrame(filas).T.round(4).to_string())
+
+    # Hallazgo de la v6: la misma red sin features del rostro, sola (media y por semilla)
+    for g in ("gru_l1", "gru_l1_noface"):
+        accs = [hard_eval(f"{g}@{i}")["media"] for i in range(3)]
+        print(f"{g:15s} sola: media {np.mean(accs):.4f}  por semilla {np.round(accs, 4)}")
+    if Path("figures/rostro.png").exists():
+        from IPython.display import Image, display as _show
+        _show(Image(filename="figures/rostro.png"))

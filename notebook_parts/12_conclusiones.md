@@ -7,10 +7,11 @@
 | v1 | 6 BiGRU | 95,2 % | 100 % | 0,093 | 1,13 M |
 | v2 | 3 BiGRU + 3 ExtraTrees | 98,7 % | 99,8 % | 0,048 | 1,20 M |
 | v3 | 3 BiGRU fuertes + 3 ExtraTrees aumentados | 99,1 % | 99,9 % | 0,048 | 2,83 M |
-| v4 | 1 BiGRU (2 capas) + 1 ExtraTrees compacto | 99,0 % | 99,9 % | 0,016 | 0,33 M |
-| **v5 (final)** | **1 BiGRU (1 capa) + 1 ExtraTrees compacto** | **99,2 %** | **99,9 %** | **0,010** | **0,25 M** |
+| v4 | 1 BiGRU (2 capas) + 1 ExtraTrees compacto | 99,0 %* | 99,9 % | 0,016 | 0,33 M |
+| v5 | 1 BiGRU (1 capa) + 1 ExtraTrees compacto | 99,2 %* | 99,9 % | 0,010 | 0,25 M |
+| **v6 (final)** | **1 BiGRU (1 capa) sin rostro** | **99,45 %*** | **99,9 %** | **0,0086** | **0,10 M** |
 
-*Validación exigente de v4 y v5: media sobre las 9 combinaciones de semillas (red × árboles).*
+\* Media sobre semillas.
 
 **Qué funcionó, en orden de impacto:**
 
@@ -18,30 +19,27 @@
 |---|---|
 | Canonicalización de mano dominante | LOSO, fold M02 (zurdo): 22–36 % → >97 % |
 | Mano fantasma (aumentación) | LOSO, GRU: 95,8 % → 99,9 % |
-| Ensamble red + ExtraTrees | Validación exigente: 95,2 % (v1) → 98,7 % (v2) |
+| **Quitar las features del rostro** | Validación exigente, GRU: 97,7 % → 99,45 %; permite eliminar el ensamble |
+| Ensamble red + ExtraTrees (v2–v5) | Validación exigente: 95,2 % → 98,7 % (hasta encontrar el problema del rostro) |
 | Mixup | Validación exigente, GRU: 94,0 % → 95,8 % |
 | Aumentación fuerte (×1,5) + deformación temporal | Validación exigente, GRU: 95,8 % → 97,3 % |
-| ExtraTrees con copias aumentadas | Validación exigente, ExtraTrees: 93,6 % → 95,6 % |
-| Ensamble mínimo (1 + 1) | Desempeño equivalente a 3 + 3 con 3 veces menos GFLOPs |
-| BiGRU de 1 capa en vez de 2 | Validación exigente 99,00 % → 99,16 % con 39 % menos GFLOPs |
+| BiGRU de 1 capa en vez de 2 | Más precisa y 39 % menos GFLOPs |
 
 **Qué no funcionó:**
 - Espejo aleatorio para todas las clases en lugar de canonicalizar (LOSO 94,8 %).
-- Eliminar las features absolutas de pose y rostro (LOSO 94,8 %).
-- Deformación temporal sin mixup (validación exigente 93,3 %).
 - Test-time augmentation con recortes temporales: sin efecto medible.
 - Regresión logística como miembro adicional: empeora el ensamble.
 - Conv1D + Transformer: inestable entre semillas (M02 entre 91,7 % y 97,6 %).
-- TCN (convoluciones dilatadas): 90,3 % en la validación exigente; empeora el ensamble.
-- GRU más pequeña (64/32) o con 24 pasos temporales: más barata, pero pierde 0,2–0,4 puntos y es más variable entre semillas.
-- GRU unidireccional o con 30 pasos temporales: algo más barata que la de 1 capa (9,7 y 7,9 MFLOPs), pero pierde ~0,2 puntos.
-- ExtraTrees de 100 árboles: menos parámetros, pero pierde ~0,1 punto.
-- Aumentación ×2,0 o 60 épocas: mejoran la red sola, pero no el ensamble.
+- TCN (convoluciones dilatadas): 90,3 % en la validación exigente.
+- GRU más pequeña (64/32, proyección de 64 o 24 pasos temporales): más barata, pero pierde 0,2–0,6 puntos.
+- GRU unidireccional o con 30 pasos temporales: algo más barata, pero pierde ~0,2 puntos.
+- ExtraTrees junto a la GRU sin rostro: no mejora (99,3 % contra 99,45 %).
 
 **Limitaciones (sección 9 del manual):**
 - Solo 5 señas y 4 personas. Cada muestra pesa 0,27 % en LOSO, así que diferencias menores a ~1 % no son significativas.
 - Las tres vistas de una ejecución están correlacionadas: hay menos ejecuciones independientes que videos.
 - La canonicalización es una heurística (acierta en 1.114/1.125 muestras de entrenamiento); sus fallos se concentran en señas bimanuales, que el modelo ya ve espejadas durante el entrenamiento.
+- **Prescindir del rostro es una decisión válida para estas 5 señas**, cuyos rasgos no manuales aportan poco. En un vocabulario mayor de LSC, la expresión facial es gramaticalmente relevante: habría que modelarla con features normalizadas por persona, no con su geometría absoluta.
 - Un buen resultado en el firmante de test mide desempeño en esa persona, no garantiza generalización a toda la población señante.
-- Se usaron únicamente los landmarks entregados; los GFLOPs reportados no incluyen la extracción con MediaPipe, porque la realizó la organización.
+- Los GFLOPs reportados no incluyen la extracción con MediaPipe, porque la realizó la organización.
 - La energía reportada aquí se midió en un Ryzen 7 3700X como referencia; la cifra oficial corresponde a la ejecución en el clúster UNAB.
