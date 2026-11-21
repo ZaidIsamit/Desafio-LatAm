@@ -1,0 +1,16 @@
+{
+ "sesion": {
+  "accuracy": 1.0,
+  "f1_macro": 1.0,
+  "errores": 0,
+  "n_val": 250,
+  "segundos": 59.241750717163086
+ },
+ "loso": {
+  "accuracy": 1.0,
+  "f1_macro": 1.0,
+  "errores": 0,
+  "n_val": 1125,
+  "segundos": 155.0783371925354
+ }
+}

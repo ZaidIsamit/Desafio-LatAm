@@ -1,0 +1,72 @@
+{
+ "variante": "v7",
+ "miembros": [
+  {
+   "name": "gru_noface_v7",
+   "kind": "nn",
+   "cfg": {
+    "arch": "gru",
+    "h": 64,
+    "layers": 1,
+    "mixup": 0.4,
+    "warp": 0.3,
+    "strength": 1.5,
+    "groups": [
+     "pose",
+     "lh_pos",
+     "lh_shape",
+     "rh_pos",
+     "rh_shape",
+     "lh_dist",
+     "rh_dist",
+     "vel"
+    ],
+    "epochs": 40,
+    "p": 0.4,
+    "p_mirror_bi": 0.5,
+    "p_ghost": 0.3,
+    "d": 96,
+    "canon": "centroide"
+   },
+   "seeds": [
+    0
+   ],
+   "weight": 1.0
+  }
+ ],
+ "energia": {
+  "project": "LSC5-models",
+  "country": "COL",
+  "energy_kwh": 0.00318173280466745,
+  "emissions_kg": 0.0008256946618720547,
+  "duration_s": 88.07664346694946,
+  "tracking_mode": "process",
+  "host": "cronos",
+  "python": "3.10.12",
+  "torch": "2.4.1+cpu",
+  "numpy": "1.26.4",
+  "threads": 4,
+  "cpu": "Intel(R) Xeon(R) Gold 6138 CPU @ 2.00GHz",
+  "slurm_job_id": "51",
+  "slurm_cpus": "4",
+  "cpu_seconds": 344.25048788,
+  "cpu_model": "Intel(R) Xeon(R) Gold 6138 CPU @ 2.00GHz",
+  "gpu_model": ""
+ },
+ "eficiencia": {
+  "gflops_per_sample": 0.00862032,
+  "nn_params": 99430,
+  "tree_params": 0,
+  "total_params": 99430,
+  "tree_nodes": 0,
+  "latency_ms_batch1_cpu_1thread": 11.726716889534146
+ },
+ "tiempo_total_s": 89.85952019691467,
+ "test_reflejadas": 0,
+ "concordancia": {
+  "referencia": "/home/grupo2/lsc5/outputs/submission.csv",
+  "iguales": 375,
+  "total": 375,
+  "distintos": []
+ }
+}
