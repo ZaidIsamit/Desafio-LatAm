@@ -1,34 +1,38 @@
 # Datos del desafío: NO redistribuir (compromiso ético, punto 4) y demasiado pesados para GitHub
 Dataset/
+data set/
 *.zip
 *.mp4
 *.npy
 *.npz
 
-# Documentos entregados por la organización
-Documentos/
+# Documentos entregados por la organización (no redistribuir)
+Manual_Usuario_Servidor_Cronos.pdf
 
 # Python / Jupyter
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.pytest_cache/
 
 # Logs y artefactos temporales
 *.log
 logs/
-experiments/hard/*.txt
-!experiments/results/*_oof.npy
-outputs/test_probs.npy
-!experiments/hard/*.npz
+documentos/REPORTE_TECNICO.html
+pruebas/experimentos/hard/*.txt
+pruebas/experimentos/analysis/folds/
+pruebas/experimentos/robustez/*.pt
+
+# Resultados que SÍ se versionan aunque sean .npy / .npz (probabilidades fuera de muestra)
+!pruebas/experimentos/results/*_oof.npy
+!pruebas/experimentos/hard/*.npz
+
+# Salidas de ejecución: la entrega oficial vive en entregables/ y los resultados de Cronos en
+# pruebas/resultados_cronos/ (estas carpetas las regeneran train_final.py y el notebook)
+/outputs/submission.csv
+/outputs/test_probs.npy
+/outputs/cronos*/
+/LSC5_solucion_cronos.ipynb
 
 # Árboles de versiones anteriores (pesados; la versión oficial está en outputs/models)
 outputs/v*/models/*.pkl
-experiments/analysis/folds/
-REPORTE_TECNICO.html
-
-# Zips del dataset tal como los entrega la organización
-data set/
-experiments/robustez/*.pt
-
-# Documentos de la organización (no redistribuir)
-Manual_Usuario_Servidor_Cronos.pdf

@@ -1,4 +1,4 @@
-"""Genera las figuras del reporte en figures/ (sólo datos de entrenamiento / validación)."""
+"""Genera las figuras del reporte en documentos/figuras/ (sólo datos de entrenamiento / validación)."""
 import json
 import sys
 from pathlib import Path
@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from sklearn.metrics import confusion_matrix  # noqa: E402
 
@@ -14,7 +14,7 @@ from lsc5 import figures as F  # noqa: E402
 from lsc5.data import CLASS_NAMES, find_dataset, list_train, load_all, preprocess  # noqa: E402
 from lsc5.features import augment, stack_fixed  # noqa: E402
 
-FIG = ROOT / "figures"; RES = ROOT / "experiments" / "results"; AN = ROOT / "experiments" / "analysis"
+FIG = ROOT / "documentos" / "figuras"; RES = ROOT / "pruebas" / "experimentos" / "results"; AN = ROOT / "pruebas" / "experimentos" / "analysis"
 
 
 def main():
@@ -57,7 +57,7 @@ def main():
     # 6) Hallazgo: con vs sin rostro (validación exigente, por semilla)
     sg = np.array([s.signer for s in S])
     def hard(name, sd):
-        p = np.load(ROOT / "experiments" / "hard" / f"{name}_s{sd}.npz")["notta"]
+        p = np.load(ROOT / "pruebas" / "experimentos" / "hard" / f"{name}_s{sd}.npz")["notta"]
         return 100 * np.mean([(p[k, sg != s].argmax(1) == y[sg != s]).mean() for k, s in enumerate(["M02", "M03", "M04"])])
     F.face_finding([hard("gru_l1", i) for i in range(3)], [hard("gru_l1_noface", i) for i in range(3)], FIG / "rostro.png")
     print("figuras:", sorted(p.name for p in FIG.glob("*.png")))

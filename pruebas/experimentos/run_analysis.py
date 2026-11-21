@@ -7,14 +7,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from lsc5.analysis import fit_fold_models, phonological_importance, robustness  # noqa: E402
 from lsc5.data import canon_of, cpu_threads, find_dataset, list_train, load_all  # noqa: E402
 from train_final import MEMBERS  # noqa: E402
 
 torch.set_num_threads(cpu_threads())
-OUT = ROOT / "experiments" / "analysis"
+OUT = ROOT / "pruebas" / "experimentos" / "analysis"
 if __name__ == "__main__":
     S = list_train(find_dataset()[0])
     y = np.array([s.label for s in S]); sg = np.array([s.signer for s in S])

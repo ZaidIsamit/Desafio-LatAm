@@ -1,6 +1,6 @@
 """Grilla de experimentos LOSO. Guarda métricas (json) y probabilidades OOF (npy).
 
-Uso: python experiments/run_loso.py NOMBRE [NOMBRE ...]
+Uso: python pruebas/experimentos/run_loso.py NOMBRE [NOMBRE ...]
 """
 import json
 import sys
@@ -10,13 +10,13 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from lsc5.data import cpu_threads, find_dataset, list_train, load_all  # noqa: E402
 from lsc5.train import loso, nn_fit_predict  # noqa: E402
 
 torch.set_num_threads(cpu_threads())
-OUT = ROOT / "experiments" / "results"
+OUT = ROOT / "pruebas" / "experimentos" / "results"
 OUT.mkdir(parents=True, exist_ok=True)
 
 CONFIGS = {

@@ -1,8 +1,8 @@
-# Resultados guardados por experiments/robustez_variantes.py (LOSO, semilla 0, solo entrenamiento) y
-# experiments/barrido_cronos.py (validación exigente, 3 semillas). Para recalcular:
-#   python experiments/robustez_variantes.py v6 v7 ...     y     python experiments/barrido_cronos.py
-ROB = Path("experiments") / "robustez" / "resultados.json"
-BARRIDO = Path("experiments") / "barrido" / "tabla.json"
+# Resultados guardados por pruebas/experimentos/robustez_variantes.py (LOSO, semilla 0, solo entrenamiento) y
+# pruebas/experimentos/barrido_cronos.py (validación exigente, 3 semillas). Para recalcular:
+#   python pruebas/experimentos/robustez_variantes.py v6 v7 ...     y     python pruebas/experimentos/barrido_cronos.py
+ROB = Path("pruebas") / "experimentos" / "robustez" / "resultados.json"
+BARRIDO = Path("pruebas") / "experimentos" / "barrido" / "tabla.json"
 if ROB.exists():
     rob_v = json.loads(ROB.read_text(encoding="utf-8"))
     tabla_rob = pd.DataFrame(rob_v).round(2)

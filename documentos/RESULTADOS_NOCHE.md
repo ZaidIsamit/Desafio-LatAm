@@ -1,3 +1,5 @@
+> **Documento histórico** (bitácora de trabajo del 4 y 5 de noviembre). Ya no refleja el estado actual: el modelo final es la **versión 7**, validada en el servidor Cronos. El estado vigente está en [README.md](../README.md) y [REPORTE_TECNICO.md](REPORTE_TECNICO.md). Las rutas que menciona son las de esa época; por ejemplo, `experiments/` hoy es `pruebas/experimentos/`.
+
 # Resultados del trabajo nocturno (4–5 nov 2026)
 
 > La **versión 2** sigue intacta en `outputs/submission.csv` y `outputs/models/`. La nueva **versión 3** está **aparte**, en `outputs/v3/`. Tú decides cuál entregar.

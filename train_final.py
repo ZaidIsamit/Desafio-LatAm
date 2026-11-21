@@ -3,7 +3,7 @@
 El conjunto de test se usa EXCLUSIVAMENTE para inferencia con el modelo ya fijado.
 
 Uso local:    python train_final.py
-Uso Cronos:   sbatch cronos/job_final.sbatch      (ver CRONOS.md)
+Uso Cronos:   sbatch cronos/job_final.sbatch      (ver documentos/CRONOS.md)
 
 Salidas (por defecto en outputs/cronos/):
   models/            pesos, members.json, energy.json + emissions.csv (CodeCarbon), efficiency.json
@@ -38,7 +38,7 @@ GHOST = dict(epochs=40, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, d=96)
 NO_FACE = ["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"]
 V6_CFG = dict(arch="gru", h=64, layers=1, mixup=0.4, warp=0.3, strength=1.5, groups=NO_FACE, **GHOST)
 
-# Variantes evaluadas en Cronos (experiments/barrido_cronos.py). Mismo preprocesamiento, features y
+# Variantes evaluadas en Cronos (pruebas/experimentos/barrido_cronos.py). Mismo preprocesamiento, features y
 # entrenamiento que v6; solo cambia el ancho de la red y cuántas semillas se promedian.
 #   <tamaño>        una red (semilla 0)         p. ej. v6, c48, c32
 #   <tamaño>_ens<N> promedio de N semillas      p. ej. v6_ens3, c32_ens2
@@ -95,7 +95,7 @@ if __name__ == "__main__":
     ap.add_argument("--data", help="carpeta del dataset (por defecto: ./Dataset o ~/Dataset)")
     ap.add_argument("--variante", default=FINAL, help="v7 (oficial, por defecto), v6, v6_ens2, c32, ... (ver TAMANOS)")
     ap.add_argument("--out", help="carpeta de salida (por defecto outputs/cronos, o outputs/cronos_<variante>)")
-    ap.add_argument("--ref", default=str(ROOT / "outputs" / "submission.csv"),
+    ap.add_argument("--ref", default=str(ROOT / "entregables" / "submission.csv"),
                     help="submission de referencia para medir concordancia")
     ap.add_argument("--no-eff", action="store_true", help="no medir GFLOPs/latencia")
     args = ap.parse_args()

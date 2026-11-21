@@ -6,15 +6,18 @@ Set-Location $root
 $stage = Join-Path $env:TEMP "lsc5_stage"
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\lsc5" | Out-Null
-$items = @("lsc5", "cronos", "tests", "notebook_parts", "experiments", "figures", "outputs\models", "outputs\submission.csv",
-           "train_final.py", "validate_cronos.py", "predecir.py", "README.md", "build_notebook.py", "LSC5_solucion.ipynb", "requirements.txt",
-           "REPORTE_TECNICO.md", "CRONOS.md")
+$items = @("lsc5", "cronos", "notebook_parts", "pruebas\tests", "pruebas\experimentos", "documentos",
+           "outputs\models", "entregables\submission.csv",
+           "train_final.py", "validate_cronos.py", "predecir.py", "README.md", "build_notebook.py", "LSC5_solucion.ipynb",
+           "requirements.txt")
 foreach ($it in $items) {
     $dst = Join-Path "$stage\lsc5" $it
     New-Item -ItemType Directory -Force (Split-Path -Parent $dst) | Out-Null
     Copy-Item -Recurse -Force $it $dst
 }
 Get-ChildItem -Recurse -Directory "$stage\lsc5" -Filter "__pycache__" | Remove-Item -Recurse -Force
+# modelos intermedios de las pruebas de estrés (se regeneran) y el HTML temporal del reporte
+Remove-Item -Force -ErrorAction SilentlyContinue "$stage\lsc5\pruebas\experimentos\robustez\*.pt", "$stage\lsc5\documentos\REPORTE_TECNICO.html"
 New-Item -ItemType File -Force "$stage\lsc5\logs\.keep" | Out-Null   # Slurm escribe aquí los .out
 # Linux exige fin de línea LF en los scripts de shell
 Get-ChildItem -Recurse "$stage\lsc5\cronos" -Include *.sh, *.sbatch | ForEach-Object {

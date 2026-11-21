@@ -1,6 +1,6 @@
 """Evalúa modelos y ensambles con la validación exigente (entrena con 1 firmante, valida con 2).
 
-Uso: python experiments/eval_hard.py "gru_ghost" "gru_ghost+gru_ghost_mix" "gru_ghost+gru_ghost_mix+et" ...
+Uso: python pruebas/experimentos/eval_hard.py "gru_ghost" "gru_ghost+gru_ghost_mix" "gru_ghost+gru_ghost_mix+et" ...
      (sin argumentos evalúa cada configuración disponible por separado)
 """
 import sys
@@ -8,11 +8,11 @@ from pathlib import Path
 
 import numpy as np
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from lsc5.data import list_train  # noqa: E402
+from lsc5.data import find_dataset, list_train  # noqa: E402
 
-HARD = ROOT / "experiments" / "hard"
+HARD = ROOT / "pruebas" / "experimentos" / "hard"
 SIGNERS = ["M02", "M03", "M04"]
 
 
@@ -40,7 +40,7 @@ def evaluate(expr, y, sg, tta):
 
 
 if __name__ == "__main__":
-    S = list_train(ROOT / "Dataset/train-001/train")
+    S = list_train(find_dataset()[0])
     y = np.array([s.label for s in S]); sg = np.array([s.signer for s in S])
     exprs = sys.argv[1:] or sorted({f.stem.rsplit("_s", 1)[0] for f in HARD.glob("*.npz")})
     print(f"{'modelo':38s} {'TTA':3s}  train=M02  train=M03  train=M04 | media   logloss  dudosos  semillas")

@@ -1,6 +1,6 @@
 """Barrido final en Cronos: ¿una red más angosta o un ensamble de semillas mejora a v6?
 
-Motivación (medida con las probabilidades ya guardadas en experiments/hard/):
+Motivación (medida con las probabilidades ya guardadas en pruebas/experimentos/hard/):
   * v6 con UNA semilla varía según la semilla en la validación exigente: 99,82 / 98,98 / 99,56 %
     (media 99,45 %). Promediar las 3 semillas da 99,73 % y quita la peor caída (Con gusto -> Qué
     necesitas), pero triplica GFLOPs y parámetros (criterios de desempate).
@@ -8,7 +8,7 @@ Motivación (medida con las probabilidades ya guardadas en experiments/hard/):
     un ensamble de 2 cuesta MENOS que v6.
 
 Protocolo: validación exigente (entrena con 1 firmante, valida con los otros 2), igual que
-experiments/run_hard.py. Solo datos de entrenamiento; el test no se toca.
+pruebas/experimentos/run_hard.py. Solo datos de entrenamiento; el test no se toca.
 
 Regla de decisión, fijada ANTES de ver los resultados:
   1. Para variantes de 1 semilla se usa la accuracy MEDIA sobre semillas (lo esperable con una semilla
@@ -18,9 +18,9 @@ Regla de decisión, fijada ANTES de ver los resultados:
   3. La elegida se confirma con LOSO (validate_cronos.py --variante X) antes de entregarla.
 
 Uso:
-  python experiments/barrido_cronos.py --entrenar c48 c32     # entrena lo que falte y evalúa
-  python experiments/barrido_cronos.py                        # solo evalúa lo ya entrenado (segundos)
-Salida: experiments/barrido/tabla.md y tabla.json
+  python pruebas/experimentos/barrido_cronos.py --entrenar c48 c32     # entrena lo que falte y evalúa
+  python pruebas/experimentos/barrido_cronos.py                        # solo evalúa lo ya entrenado (segundos)
+Salida: pruebas/experimentos/barrido/tabla.md y tabla.json
 """
 import argparse
 import itertools
@@ -32,14 +32,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from lsc5.efficiency import feature_flops, gru_flops, nn_params, preprocess_flops  # noqa: E402
 from lsc5.train import DEFAULT, build, predict_proba, train_model, train_teachers  # noqa: E402
 from train_final import TAMANOS, miembros  # noqa: E402
 
-HARD = ROOT / "experiments" / "hard"
-OUT = ROOT / "experiments" / "barrido"
+HARD = ROOT / "pruebas" / "experimentos" / "hard"
+OUT = ROOT / "pruebas" / "experimentos" / "barrido"
 SIGNERS = ["M02", "M03", "M04"]
 N_FRAMES = 56            # fotogramas medios del train (para el costo del preprocesamiento)
 TOL = 0.0010             # 0,10 puntos
@@ -158,7 +158,7 @@ def evaluar():
     (OUT / "tabla.md").write_text(md + "\n", encoding="utf-8")
     print(md)
     print(f"\nMejor por la regla de exactitud exigente: {elegida['variante']}. La decisión final considera también la robustez "
-          "(experiments/robustez_variantes.py; reporte, sección 8). Para confirmar y entrenar una variante:")
+          "(pruebas/experimentos/robustez_variantes.py; reporte, sección 8). Para confirmar y entrenar una variante:")
     print(f"  sbatch cronos/job_validar.sbatch --variante {elegida['variante']} --esquemas loso sesion")
     print(f"  sbatch cronos/job_final.sbatch --variante {elegida['variante']}")
     return elegida

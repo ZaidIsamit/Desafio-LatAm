@@ -8,8 +8,8 @@ Regla de adopción (fijada antes de ver resultados): una variante reemplaza a v6
   (b) mejora en >= 1 punto la accuracy media con ruido 0,005 y 0,01;
 entre las que cumplan, gana la de mayor robustez media.
 
-Uso: python experiments/robustez_variantes.py v6 ruido2 suave ...
-Salida: experiments/robustez/resultados.json (se acumula entre ejecuciones)
+Uso: python pruebas/experimentos/robustez_variantes.py v6 ruido2 suave ...
+Salida: pruebas/experimentos/robustez/resultados.json (se acumula entre ejecuciones)
 """
 import json
 import sys
@@ -19,14 +19,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from lsc5.analysis import perturb  # noqa: E402
 from lsc5.data import canon_of, cpu_threads, find_dataset, list_train, preprocess  # noqa: E402
 from lsc5.train import DEFAULT, build, predict_proba, train_model  # noqa: E402
 from train_final import miembros  # noqa: E402
 
-OUT = ROOT / "experiments" / "robustez"
+OUT = ROOT / "pruebas" / "experimentos" / "robustez"
 ASPECT = 1920 / 1080
 # brazo izquierdo / derecho de MediaPipe Pose: hombro, codo, muñeca y puntos de la mano en la pose
 ARMS = (dict(sh=11, el=13, wr=15, extra=(17, 19, 21), hand=slice(1536, 1599)),

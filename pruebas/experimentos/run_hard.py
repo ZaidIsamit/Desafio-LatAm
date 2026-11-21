@@ -6,7 +6,7 @@ entre personas. Para cada configuración y semilla se guardan las probabilidades
 fila k corresponde al modelo entrenado sólo con el firmante k (NaN en sus propias muestras),
 con y sin TTA.
 
-Uso: python experiments/run_hard.py NOMBRE [NOMBRE ...]
+Uso: python pruebas/experimentos/run_hard.py NOMBRE [NOMBRE ...]
 """
 import sys
 import time
@@ -15,15 +15,15 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from lsc5.data import list_train, load_all  # noqa: E402
+from lsc5.data import cpu_threads, find_dataset, list_train, load_all  # noqa: E402
 from lsc5.features import EXTRA_GROUPS, GROUPS  # noqa: E402
 from lsc5.tabular import make_tabular, summarize  # noqa: E402
 from lsc5.train import DEFAULT, predict_proba, train_model  # noqa: E402
 
-torch.set_num_threads(8)
-OUT = ROOT / "experiments" / "hard"
+torch.set_num_threads(cpu_threads())
+OUT = ROOT / "pruebas" / "experimentos" / "hard"
 OUT.mkdir(parents=True, exist_ok=True)
 SIGNERS = ["M02", "M03", "M04"]
 
@@ -58,7 +58,7 @@ CONFIGS = {
 }
 
 if __name__ == "__main__":
-    S = list_train(ROOT / "Dataset/train-001/train")
+    S = list_train(find_dataset()[0])
     y = np.array([s.label for s in S]); sg = np.array([s.signer for s in S])
     Ps, Ms, _ = load_all(S)
     for name in sys.argv[1:]:

@@ -1,7 +1,7 @@
 """Pruebas automáticas de las propiedades de las que depende la generalización a una persona nueva.
 
 No requieren el dataset: usan clips sintéticos con el formato de MediaPipe Holistic (T, 1662).
-Ejecutar desde la raíz del repositorio:   python -m pytest -q tests
+Ejecutar desde la raíz del repositorio:   python -m pytest -q pruebas/tests
 """
 import csv
 import json
@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from lsc5.data import (CLASSES, FACE_MID, K, MIRROR_PERM, O_FACE, O_LH, O_RH, canon_of,  # noqa: E402
@@ -244,5 +244,5 @@ def test_entrega_oficial_valida_si_hay_dataset():
         _, test_dir = find_dataset()
     except FileNotFoundError:
         pytest.skip("dataset no disponible")
-    validate_submission(ROOT / "outputs" / "submission.csv", test_dir / "submission_template.csv")
+    validate_submission(ROOT / "entregables" / "submission.csv", test_dir / "submission_template.csv")
     assert canon_of(json.loads((ROOT / "outputs" / "models" / "members.json").read_text())) == "centroide"

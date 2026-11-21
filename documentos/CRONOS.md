@@ -9,7 +9,7 @@ Paso a paso para correr la solución LSC5 (modelo v7) en Cronos, del 19 al 25 de
 | `job_final` | ~5 min | `outputs/cronos/submission.csv`, energía con CodeCarbon, GFLOPs y latencia **medidos en Cronos** |
 | `job_validar` | ~20 min | Métricas por sesión (protocolo del manual) y LOSO, con reporte por clase y matriz de confusión |
 | `job_notebook` (opcional) | ~10 min | `LSC5_solucion_cronos.ipynb`: el notebook de entrega ejecutado en Cronos, con el reentrenamiento y la energía |
-| `job_barrido` (recomendado) | ~15–40 min por tamaño | `experiments/barrido/tabla.md`: compara variantes del modelo y ensambles de semillas (ya hecho; opcional) |
+| `job_barrido` (recomendado) | ~15–40 min por tamaño | `pruebas/experimentos/barrido/tabla.md`: compara variantes del modelo y ensambles de semillas (ya hecho; opcional) |
 
 Los datos de acceso (IP, puerto, usuario y contraseña) los envía la organización a cada grupo por correo; no se publican aquí. En los comandos, reemplaza `<puerto>`, `<usuario>` e `<ip>` por los tuyos.
 
@@ -58,14 +58,14 @@ sbatch cronos/job_notebook.sbatch
 
 ## 3b. Barrido final (opcional, ya hecho)
 
-**Ya se hizo (20 nov), con el dataset real y las mismas versiones de Cronos:** el modelo final es v7 (v6 con la mano dominante por centroide). Los resultados están en `experiments/barrido/tabla.md`, `experiments/robustez/resultados.json` y en el reporte, §8 y §9. Este paso es **opcional** y solo sirve para repetirlo en el servidor:
+**Ya se hizo (20 nov), con el dataset real y las mismas versiones de Cronos:** el modelo final es v7 (v6 con la mano dominante por centroide). Los resultados están en `pruebas/experimentos/barrido/tabla.md`, `pruebas/experimentos/robustez/resultados.json` y en el reporte, §8 y §9. Este paso es **opcional** y solo sirve para repetirlo en el servidor:
 
 ```bash
 sbatch cronos/job_barrido.sbatch c32
 sbatch cronos/job_barrido.sbatch c48
 # cuando terminen los dos:
-python experiments/barrido_cronos.py          # tabla final y variante recomendada (segundos)
-cat experiments/barrido/tabla.md
+python pruebas/experimentos/barrido_cronos.py          # tabla final y variante recomendada (segundos)
+cat pruebas/experimentos/barrido/tabla.md
 ```
 
 El script imprime la variante recomendada (por ejemplo `v6_ens2` o `c32_ens2`) y los dos comandos para confirmarla y entrenarla:
@@ -87,27 +87,28 @@ cat outputs/cronos/validacion/sesion/reporte_clasificacion.txt
 sacct -X -S 2026-11-19 -o JobID,JobName%15,AllocCPUS,Elapsed,TotalCPU,MaxRSS,State   # recursos (manual 7.7)
 ```
 
-`run_info.json → concordancia` compara la submission de Cronos con la que ya tenías (`outputs/submission.csv`). Lo esperable es una concordancia muy alta, porque es el mismo modelo reentrenado en otra CPU y con otra versión de PyTorch.
+`run_info.json → concordancia` compara la submission de Cronos con la entregada (`entregables/submission.csv`). Lo esperable es una concordancia muy alta, porque es el mismo modelo reentrenado en otra CPU y con otra versión de PyTorch.
 
 ## 5. Bajar los resultados a tu PC
 
 En PowerShell, desde la carpeta del repositorio:
 
 ```powershell
-scp -P <puerto> -r <usuario>@<ip>:lsc5/outputs/cronos outputs/
-scp -P <puerto> -r "<usuario>@<ip>:lsc5/outputs/cronos_*" outputs/      # si entrenaste otra variante
-scp -P <puerto> -r <usuario>@<ip>:lsc5/experiments/barrido experiments/
-scp -P <puerto> "<usuario>@<ip>:lsc5/experiments/hard/noface_*" experiments/hard/
-scp -P <puerto> <usuario>@<ip>:lsc5/LSC5_solucion_cronos.ipynb .
+scp -P <puerto> -r "<usuario>@<ip>:lsc5/outputs/cronos/*" pruebas/resultados_cronos/
+scp -P <puerto> -r "<usuario>@<ip>:lsc5/outputs/cronos_*" pruebas/      # si entrenaste otra variante
+scp -P <puerto> -r "<usuario>@<ip>:lsc5/pruebas/experimentos/barrido/*" pruebas/experimentos/barrido/
+scp -P <puerto> "<usuario>@<ip>:lsc5/pruebas/experimentos/hard/noface_*" pruebas/experimentos/hard/
+scp -P <puerto> <usuario>@<ip>:lsc5/LSC5_solucion_cronos.ipynb entregables/
 scp -P <puerto> -r <usuario>@<ip>:lsc5/logs .
 ```
 
-Después de bajarlos, completa en `REPORTE_TECNICO.md` los campos marcados *[completar]*: §11 (energía en Cronos).
+La energía oficial ya está en el informe (§11). Si repites la medición, actualiza `documentos/REPORTE_TECNICO.md` y regenera el PDF con `python make_pdf.py`.
 
 ## 6. Entregar en latamiachallenge.com
 
-- **Predicciones:** `outputs/cronos/submission.csv`, con las columnas `video_id,predicted_sign` y las etiquetas `sign_01`…`sign_05`. Confirma con el docente si piden el nombre o el número de la clase.
-- **Notebook:** `LSC5_solucion_cronos.ipynb`, ejecutado en Cronos.
+- **Predicciones:** `entregables/submission.csv` (idéntica a la generada en Cronos), con las columnas `video_id,predicted_sign` y las etiquetas `sign_01`…`sign_05`. Confirma con el docente si piden el nombre o el número de la clase.
+- **Notebook:** `entregables/LSC5_solucion_cronos.ipynb`, ejecutado en Cronos.
+- **Informe:** `entregables/REPORTE_TECNICO.pdf`.
 
 ## Si algo falla
 

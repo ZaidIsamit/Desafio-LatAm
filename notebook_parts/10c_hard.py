@@ -1,4 +1,4 @@
-HARD = Path("experiments") / "hard"
+HARD = Path("pruebas") / "experimentos" / "hard"
 HARD_SIGNERS = ["M02", "M03", "M04"]
 
 
@@ -56,6 +56,6 @@ if HARD.exists():
     for g in ("gru_l1", "gru_l1_noface", "noface_v6", "noface_v7"):
         accs = [hard_eval(f"{g}@{i}")["media"] for i in range(3)]
         print(f"{g:15s} sola: media {np.mean(accs):.4f}  por semilla {np.round(accs, 4)}")
-    if Path("figures/rostro.png").exists():
+    if Path("documentos/figuras/rostro.png").exists():
         from IPython.display import Image, display as _show
-        _show(Image(filename="figures/rostro.png"))
+        _show(Image(filename="documentos/figuras/rostro.png"))

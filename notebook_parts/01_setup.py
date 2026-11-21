@@ -24,7 +24,7 @@ def _find_dataset():
     raise FileNotFoundError("Dataset no encontrado: descomprime Train.zip/Test.zip o define LSC5_DATA=/ruta")
 
 TRAIN_DIR, TEST_DIR = _find_dataset()   # TRAIN_DIR/landmarks/sign_0X/*.npy · TEST_DIR/landmarks/*.npy + plantilla
-OUT = Path("outputs"); MODELS = OUT / "models"; RESULTS = Path("experiments") / "results"
+OUT = Path("outputs"); MODELS = OUT / "models"; RESULTS = Path("pruebas") / "experimentos" / "results"
 OUT.mkdir(exist_ok=True)
 
 # --- Banderas de ejecución (también por variable de entorno: LSC5_RETRAIN=1, LSC5_RUN_LOSO=1) ---

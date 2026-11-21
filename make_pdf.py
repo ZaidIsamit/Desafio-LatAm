@@ -1,4 +1,4 @@
-"""Convierte REPORTE_TECNICO.md en REPORTE_TECNICO.pdf (HTML con estilo + Edge headless)."""
+"""Convierte documentos/REPORTE_TECNICO.md en entregables/REPORTE_TECNICO.pdf (HTML con estilo + Edge headless)."""
 import base64
 import re
 import subprocess
@@ -7,7 +7,8 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parent
-md = (ROOT / "REPORTE_TECNICO.md").read_text(encoding="utf-8")
+DOC = ROOT / "documentos"
+md = (DOC / "REPORTE_TECNICO.md").read_text(encoding="utf-8")
 # Python-Markdown exige una línea en blanco antes de cada lista o tabla
 lines, prev = [], ""
 for line in md.splitlines():
@@ -23,12 +24,12 @@ html = markdown.markdown(md, extensions=["tables", "sane_lists"])
 
 def inline(m):
     src = m.group(1)
-    data = base64.b64encode((ROOT / src).read_bytes()).decode()
+    data = base64.b64encode((DOC / src).read_bytes()).decode()
     return f'src="data:image/png;base64,{data}"'
 
 
 html = re.sub(r"<p>\s*<img[^>]*>\s*</p>", "", html)  # formato formal: sin figuras
-html = re.sub(r'src="(figures/[^"]+)"', inline, html)
+html = re.sub(r'src="(figuras/[^"]+)"', inline, html)
 # Formato formal: todo en negro, sin color ni adornos, texto justificado y títulos centrados.
 css = """
 @page { size: A4; margin: 25mm 25mm; }
@@ -46,10 +47,10 @@ strong, em { color: #000; }
 a { color: #000; text-decoration: none; }
 """
 doc = f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte técnico LSC5</title><style>{css}</style></head><body>{html}</body></html>'
-out_html = ROOT / "REPORTE_TECNICO.html"
+out_html = DOC / "REPORTE_TECNICO.html"
 out_html.write_text(doc, encoding="utf-8")
 edge = r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-pdf = ROOT / "REPORTE_TECNICO.pdf"
+pdf = ROOT / "entregables" / "REPORTE_TECNICO.pdf"
 subprocess.run([edge, "--headless", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", out_html.as_uri()],
                check=True, timeout=120)
 print("PDF:", pdf, pdf.stat().st_size // 1024, "KB")

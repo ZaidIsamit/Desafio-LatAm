@@ -1,6 +1,6 @@
 """Variantes tabulares (ExtraTrees) en la validación exigente y en LOSO.
 
-Uso: python experiments/run_hard_tab.py NOMBRE [...]
+Uso: python pruebas/experimentos/run_hard_tab.py NOMBRE [...]
 """
 import json
 import sys
@@ -9,14 +9,14 @@ from pathlib import Path
 import numpy as np
 import torch
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from lsc5.data import list_train, load_all  # noqa: E402
+from lsc5.data import find_dataset, list_train, load_all  # noqa: E402
 from lsc5.features import EXTRA_GROUPS, GROUPS, augment, stack_fixed  # noqa: E402
 from lsc5.tabular import make_tabular, summarize_tensor  # noqa: E402
 from lsc5.train import BIMANUAL, loso, set_seed  # noqa: E402
 
-HARD = ROOT / "experiments" / "hard"; RES = ROOT / "experiments" / "results"
+HARD = ROOT / "pruebas" / "experimentos" / "hard"; RES = ROOT / "pruebas" / "experimentos" / "results"
 SIGNERS = ["M02", "M03", "M04"]
 CONFIGS = {
     "et_angles": dict(groups=GROUPS + EXTRA_GROUPS, aug=0),
@@ -42,7 +42,7 @@ def featurize(P, M, y, groups, n_aug, seed):
 
 
 if __name__ == "__main__":
-    S = list_train(ROOT / "Dataset/train-001/train")
+    S = list_train(find_dataset()[0])
     y = np.array([s.label for s in S]); sg = np.array([s.signer for s in S])
     Ps, Ms, _ = load_all(S)
     P, M = stack_fixed(Ps, Ms, 30)

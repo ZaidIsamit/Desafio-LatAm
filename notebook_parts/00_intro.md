@@ -37,5 +37,5 @@
 
 ### Cómo ejecutar
 1. Ajustar las rutas en la celda de configuración.
-2. Ejecutar todo. Con `RETRAIN=False` se usan los pesos de `outputs/models/`; con `RETRAIN=True` se reentrena el modelo (~2 min en CPU) midiendo la energía con CodeCarbon. **Para la medición oficial de energía, ejecutar con `RETRAIN=True` en el servidor Cronos** (`sbatch cronos/job_notebook.sbatch`, ver `CRONOS.md`).
-3. El archivo de entrega se genera en `outputs/submission.csv`.
+2. Ejecutar todo. Con `RETRAIN=False` se usan los pesos de `outputs/models/`; con `RETRAIN=True` se reentrena el modelo (~2 min en CPU) midiendo la energía con CodeCarbon. **Para la medición oficial de energía, ejecutar con `RETRAIN=True` en el servidor Cronos** (`sbatch cronos/job_notebook.sbatch`, ver `documentos/CRONOS.md`).
+3. El archivo de entrega se genera en `outputs/submission.csv`. La entrega oficial está en `entregables/submission.csv`.

@@ -1,12 +1,12 @@
 # LSC5: reconocimiento de señas aisladas de la Lengua de Señas Colombiana
 
+**Autor:** Zaid Ignacio Isamit Alvial, Universidad Andrés Bello
+
 Clasificador de 5 señas (Café, Aromática, Hola, Qué necesitas, Con gusto) a partir de landmarks de MediaPipe Holistic, diseñado para **generalizar a una persona que no aparece en el entrenamiento**. LatAm AI Challenge, noviembre de 2026.
 
 ## Resultados
 
-| Métrica | Valor |
-|---|---|
-Modelo final **v7**. Todas las cifras están medidas con las versiones de software del servidor Cronos.
+Modelo final **v7**. Las validaciones, la energía y la entrega se obtuvieron en el propio servidor Cronos.
 
 | Métrica | Valor |
 |---|---|
@@ -32,21 +32,33 @@ Las cifras no salen de una red grande. Salen de diagnosticar por qué un modelo 
 5. **Frontera precisión–costo.** Se recorrieron 7 versiones y más de 60 experimentos. La versión final usa 11 veces menos operaciones y parámetros que la primera y es más precisa.
 6. **Pruebas de estrés con otra persona (v7).** Se probaron brazos, manos, hombros y cabeza de otras proporciones, y detecciones degradadas como con mala iluminación (temblor, dedos mal ubicados, pérdidas de la mano). Con v6, todos los errores bajo ruido venían de la regla de mano dominante, porque el temblor inflaba el recorrido de la muñeca. v7 mide el recorrido del **centroide de la mano**: con ruido pasa de 98,4 % a 99,96 %, con la misma red y el mismo costo.
 
-El razonamiento completo, el análisis de los parámetros de la seña (configuración, ubicación, movimiento) y las pruebas de robustez están en [REPORTE_TECNICO.md](REPORTE_TECNICO.md) ([PDF](REPORTE_TECNICO.pdf)).
+El razonamiento completo, el análisis de los parámetros de la seña (configuración, ubicación, movimiento) y las pruebas de robustez están en el informe técnico ([PDF](entregables/REPORTE_TECNICO.pdf), [fuente](documentos/REPORTE_TECNICO.md)).
 
 ## Estructura
 
 ```
-LSC5_solucion.ipynb     notebook de entrega: datos, validación, modelo final, eficiencia y análisis
-train_final.py          entrena el modelo final y genera submission.csv (energía, GFLOPs y latencia)
-validate_cronos.py      validación por sesión (protocolo del manual de Cronos) y LOSO
-predecir.py             inferencia con los pesos guardados (carpeta o un solo .npy)
-lsc5/                   código: datos, features, modelos, entrenamiento, eficiencia, análisis
-tests/                  pruebas automáticas (no requieren el dataset)
-experiments/            validaciones, barrido de variantes, pruebas de estrés y bitácora
-cronos/ + CRONOS.md     trabajos Slurm y paso a paso para el servidor Cronos
-outputs/models/         pesos del modelo final v7 (outputs/v1..v6: versiones anteriores)
-outputs/submission.csv  predicciones del test
+entregables/                    lo que se entrega
+  submission.csv                  predicciones del test (idénticas en local y en Cronos)
+  LSC5_solucion_cronos.ipynb      notebook de entrega ejecutado en el servidor Cronos
+  REPORTE_TECNICO.pdf             informe técnico
+documentos/                     documentación
+  REPORTE_TECNICO.md              fuente del informe (make_pdf.py genera el PDF)
+  CRONOS.md                       paso a paso para entrenar y validar en el servidor Cronos
+  RESULTADOS_NOCHE.md             bitácora histórica de las versiones 2 a 6
+  figuras/                        figuras del notebook
+pruebas/                        evidencia y verificación
+  tests/                          pruebas automáticas (no requieren el dataset)
+  experimentos/                   validaciones, barrido de variantes, pruebas de estrés y bitácora
+  resultados_cronos/              entrenamiento, energía y validaciones ejecutados en Cronos
+  resultados_locales/             validaciones de v6, v6 con 2 semillas y v7 en el entorno de Cronos
+
+LSC5_solucion.ipynb             notebook ejecutable (generado desde lsc5/ y notebook_parts/)
+train_final.py                  entrena el modelo final y genera submission.csv (energía, GFLOPs y latencia)
+validate_cronos.py              validación por sesión (protocolo del manual de Cronos) y LOSO
+predecir.py                     inferencia con los pesos guardados (carpeta o un solo .npy)
+lsc5/                           código: datos, features, modelos, entrenamiento, eficiencia, análisis
+cronos/                         trabajos Slurm, preparación y empaquetado para el servidor
+outputs/models/                 pesos del modelo final v7 (outputs/v1..v6: versiones anteriores)
 ```
 
 ## Instalación
@@ -81,15 +93,15 @@ python train_final.py
 python validate_cronos.py
 ```
 
-En el notebook, `RETRAIN=False` usa los pesos guardados y `RETRAIN=True` reentrena. En el servidor Cronos (solo CPU, Slurm), sigue [CRONOS.md](CRONOS.md).
+En el notebook, `RETRAIN=False` usa los pesos guardados y `RETRAIN=True` reentrena. En el servidor Cronos (solo CPU, Slurm), sigue [documentos/CRONOS.md](documentos/CRONOS.md).
 
 ## Reproducibilidad y pruebas
 
-- **Reproducción exacta.** Con las versiones de Cronos (Python 3.10, PyTorch 2.4.1) y la misma CPU, reentrenar desde el notebook (`LSC5_RETRAIN=1`) reproduce **bit a bit** los pesos de `outputs/models/` y la misma `submission.csv`. Con otra CPU o versión de PyTorch los pesos varían levemente; el procedimiento y la semilla son los mismos.
+- **Reproducción exacta.** Con las versiones de Cronos (Python 3.10, PyTorch 2.4.1) y la misma CPU, reentrenar desde el notebook (`LSC5_RETRAIN=1`) reproduce **bit a bit** los pesos de `outputs/models/` y la misma `entregables/submission.csv`. Con otra CPU o versión de PyTorch los pesos varían levemente; el procedimiento y la semilla son los mismos.
 - **Pruebas automáticas**, que no requieren el dataset:
 
   ```bash
-  python -m pytest -q tests
+  python -m pytest -q pruebas/tests
   ```
 
   Comprueban, entre otras cosas, que un firmante zurdo y uno diestro que hacen la misma seña producen exactamente las mismas features, que la regla de mano dominante resiste temblor fuerte, el costo informado (99.430 parámetros, 8,19 MFLOPs de red), que el entrenamiento es determinista y que la validación de la entrega rechaza archivos mal formados.
