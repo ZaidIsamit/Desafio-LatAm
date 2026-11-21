@@ -1,0 +1,52 @@
+{
+ "accuracy": 1.0,
+ "f1_macro": 1.0,
+ "precision_macro": 1.0,
+ "recall_macro": 1.0,
+ "n_val": 1125,
+ "errores": 0,
+ "esquema": "loso",
+ "accuracy_por_firmante": {
+  "M02": 1.0,
+  "M03": 1.0,
+  "M04": 1.0
+ },
+ "parametros": 99430,
+ "segundos": 204.00265455245972,
+ "modelo": "v6: BiGRU 1 capa sin rostro (d=96, h=64)",
+ "semillas": [
+  0
+ ],
+ "cpus": 8,
+ "torch": "2.4.1+cpu",
+ "configuracion": {
+  "arch": "gru",
+  "T": 40,
+  "epochs": 40,
+  "lr": 0.002,
+  "wd": 0.05,
+  "bs": 32,
+  "ls": 0.1,
+  "p_mirror": 0.0,
+  "p_mirror_bi": 0.5,
+  "p_ghost": 0.3,
+  "strength": 1.5,
+  "mixup": 0.4,
+  "groups": [
+   "pose",
+   "lh_pos",
+   "lh_shape",
+   "rh_pos",
+   "rh_shape",
+   "lh_dist",
+   "rh_dist",
+   "vel"
+  ],
+  "d": 96,
+  "h": 64,
+  "p": 0.4,
+  "warp": 0.3,
+  "layers": 1,
+  "bidir": null
+ }
+}

@@ -21,8 +21,12 @@ print("Sin NaN/inf; forma (n_fotogramas, 1662) en todos los archivos.")
 print("\nFracción de fotogramas con cada mano detectada (MediaPipe):")
 print(pd.DataFrame(rows).groupby(["firmante", "seña"]).mean().round(2).unstack(0))
 
-# Verificación de la canonicalización: M02 firma con la izquierda, M03/M04 con la derecha
-Ps, Ms, mirrored = load_all(S)
+# Verificación de la canonicalización: M02 firma con la izquierda, M03/M04 con la derecha.
+# v7 decide la mano dominante con el recorrido del CENTROIDE de cada mano (v6 usaba la muñeca).
+CANON = "centroide"
 truth = signers == "M02"
-print(f"\nCanonicalización de lateralidad correcta en {(mirrored == truth).sum()}/{len(S)} muestras")
-print("Errores por seña:", dict(collections.Counter(CLASSES[i] for i in y[mirrored != truth])))
+for metodo in ("muneca", "centroide"):
+    _, _, mir_m = load_all(S, metodo=metodo)
+    print(f"\nCanonicalización '{metodo}': lateralidad correcta en {(mir_m == truth).sum()}/{len(S)} muestras; "
+          "errores por seña:", dict(collections.Counter(CLASSES[i] for i in y[mir_m != truth])))
+Ps, Ms, mirrored = load_all(S, metodo=CANON)

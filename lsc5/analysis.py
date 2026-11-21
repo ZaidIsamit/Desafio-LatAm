@@ -178,7 +178,7 @@ ROBUSTNESS = {
 }
 
 
-def robustness(samples, y, signers, root: Path, seed: int = 0) -> dict:
+def robustness(samples, y, signers, root: Path, seed: int = 0, metodo: str = "muneca") -> dict:
     rng = np.random.default_rng(seed)
     raws = [np.load(s.path, allow_pickle=False).astype(np.float32) for s in samples]
     out = {}
@@ -189,7 +189,7 @@ def robustness(samples, y, signers, root: Path, seed: int = 0) -> dict:
             for s in SIGNERS:
                 va = np.flatnonzero(signers == s)
                 models = _load_members(root / s)
-                pre = [preprocess(perturb(raws[i], kind, lv, rng)) for i in va]
+                pre = [preprocess(perturb(raws[i], kind, lv, rng), metodo=metodo) for i in va]
                 pr = predict_with_permutation(models, [p[0] for p in pre], [p[1] for p in pre])
                 correct[va] = pr.argmax(1) == y[va]
             out[kind][str(lv)] = float(100 * correct.mean())

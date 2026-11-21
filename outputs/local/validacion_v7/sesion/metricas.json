@@ -1,0 +1,71 @@
+{
+ "accuracy": 1.0,
+ "f1_macro": 1.0,
+ "precision_macro": 1.0,
+ "recall_macro": 1.0,
+ "n_val": 250,
+ "errores": 0,
+ "esquema": "sesion",
+ "n_train": 875,
+ "sesiones_validacion": {
+  "sign_01": [
+   "M02_V01_C01",
+   "M04_V01_C01"
+  ],
+  "sign_02": [
+   "M03_V01_C02",
+   "M04_V03_C02"
+  ],
+  "sign_03": [
+   "M02_V01_C03",
+   "M04_V01_C03"
+  ],
+  "sign_04": [
+   "M02_V01_C04",
+   "M03_V02_C04"
+  ],
+  "sign_05": [
+   "M03_V03_C04",
+   "M04_V01_C04"
+  ]
+ },
+ "parametros": 99430,
+ "segundos": 62.410401344299316,
+ "modelo": "v7: BiGRU 1 capa sin rostro (d=96, h=64)",
+ "semillas": [
+  0
+ ],
+ "cpus": 6,
+ "torch": "2.4.1+cpu",
+ "configuracion": {
+  "arch": "gru",
+  "T": 40,
+  "epochs": 40,
+  "lr": 0.002,
+  "wd": 0.05,
+  "bs": 32,
+  "ls": 0.1,
+  "p_mirror": 0.0,
+  "p_mirror_bi": 0.5,
+  "p_ghost": 0.3,
+  "strength": 1.5,
+  "mixup": 0.4,
+  "groups": [
+   "pose",
+   "lh_pos",
+   "lh_shape",
+   "rh_pos",
+   "rh_shape",
+   "lh_dist",
+   "rh_dist",
+   "vel"
+  ],
+  "d": 96,
+  "h": 64,
+  "p": 0.4,
+  "warp": 0.3,
+  "layers": 1,
+  "bidir": null,
+  "canon": "centroide"
+ }
+}

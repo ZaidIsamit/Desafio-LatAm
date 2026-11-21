@@ -1,10 +1,17 @@
-numpy>=2.0
-pandas>=2.0
+# Compatible con el servidor Cronos (Python 3.10, numpy 1.26.4, torch 2.4.1 CPU, scikit-learn 1.5.2)
+# y con versiones recientes (Python 3.14, numpy 2.4, torch 2.15). En Cronos ya viene el núcleo;
+# cronos/preparar.sh instala lo que falte sin cambiar las versiones del servidor:
+#   pip install -c cronos/constraints.txt codecarbon nbclient nbformat ipykernel
+numpy>=1.26
+pandas>=2.2
 scikit-learn>=1.5
-torch>=2.5
-opencv-python-headless>=4.9
+torch>=2.4
+matplotlib>=3.8
+codecarbon>=2.4
+# ejecutar y regenerar el notebook
 nbformat>=5.9
 nbclient>=0.10
-codecarbon>=3.0
+ipykernel>=6.29
+# generar el PDF del reporte (make_pdf.py) y correr las pruebas (python -m pytest tests)
 markdown>=3.5
-matplotlib>=3.8
+pytest>=8.0

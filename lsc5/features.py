@@ -102,7 +102,8 @@ def _rot(theta: torch.Tensor) -> torch.Tensor:
     return torch.stack([torch.stack([c, -s], -1), torch.stack([s, c], -1)], -2)  # (B,2,2)
 
 
-def augment(P: torch.Tensor, M: torch.Tensor, p_mirror=0.0, strength: float = 1.0, p_ghost: float = 0.0):
+def augment(P: torch.Tensor, M: torch.Tensor, p_mirror=0.0, strength: float = 1.0, p_ghost: float = 0.0,
+            noise: float = 0.008, p_drop: float = 0.15, drop_frac: float = 0.25):
     """Aumentaciones espaciales en el marco corporal. P (B,T,K,3), M (B,T,2).
 
     p_mirror: probabilidad de espejo, escalar o tensor (B,) por muestra.
@@ -152,12 +153,13 @@ def augment(P: torch.Tensor, M: torch.Tensor, p_mirror=0.0, strength: float = 1.
             P[i, s:s + L, O_LH:O_RH] = shape + pos + torch.randn(L, 1, 3, device=dev) * 0.02
             M[i, s:s + L, 0] = 1
     # ruido
-    P = P + torch.randn_like(P) * 0.008 * strength
+    P = P + torch.randn_like(P) * noise * strength  # unidades: ancho de hombros
     # pérdida aleatoria de detección de una mano en un tramo
-    drop = torch.rand(B, device=dev) < 0.15 * strength
+    # (p_drop: probabilidad por muestra; drop_frac: largo máximo del tramo, en fracción de T)
+    drop = torch.rand(B, device=dev) < p_drop * strength
     for i in torch.nonzero(drop).flatten().tolist():
         h = int(torch.randint(0, 2, (1,)))
-        L = int(torch.randint(1, max(2, T // 4), (1,)))
+        L = int(torch.randint(1, max(2, int(T * drop_frac)), (1,)))
         s = int(torch.randint(0, T - L + 1, (1,)))
         M[i, s:s + L, h] = 0
         a, b = (O_LH, O_RH) if h == 0 else (O_RH, K)

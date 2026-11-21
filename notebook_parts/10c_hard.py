@@ -35,7 +35,9 @@ if HARD.exists():
         "ENSAMBLE v4 (1 GRU 2 capas + 1 ExtraTrees compacto)": "gru_mw_strong@0+et_small_aug4@0",
         "ENSAMBLE v5 (1 GRU 1 capa + 1 ExtraTrees compacto)": "gru_l1@0+et_small_aug4@0",
         "GRU 1 capa con rostro (ensamble de 3 semillas)": "gru_l1",
-        "MODELO v6 FINAL: GRU 1 capa SIN rostro (semilla 0)": "gru_l1_noface@0",
+        "v6: GRU 1 capa SIN rostro (semilla 0, entorno de desarrollo)": "gru_l1_noface@0",
+        "v6 reentrenada con las versiones de Cronos (semilla 0)": "noface_v6@0",
+        "MODELO v7 FINAL: v6 + mano dominante por centroide (semilla 0)": "noface_v7@0",
     }
     tabla = pd.DataFrame({k: hard_eval(v) for k, v in candidatos.items()}).T
     display(tabla.round(4)) if "display" in globals() else print(tabla.round(4).to_string())
@@ -51,7 +53,7 @@ if HARD.exists():
     print(pd.DataFrame(filas).T.round(4).to_string())
 
     # Hallazgo de la v6: la misma red sin features del rostro, sola (media y por semilla)
-    for g in ("gru_l1", "gru_l1_noface"):
+    for g in ("gru_l1", "gru_l1_noface", "noface_v6", "noface_v7"):
         accs = [hard_eval(f"{g}@{i}")["media"] for i in range(3)]
         print(f"{g:15s} sola: media {np.mean(accs):.4f}  por semilla {np.round(accs, 4)}")
     if Path("figures/rostro.png").exists():

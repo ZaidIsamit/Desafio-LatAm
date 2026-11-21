@@ -11,14 +11,14 @@ sys.path.insert(0, str(ROOT))
 from sklearn.metrics import confusion_matrix  # noqa: E402
 
 from lsc5 import figures as F  # noqa: E402
-from lsc5.data import CLASS_NAMES, list_train, load_all, preprocess  # noqa: E402
+from lsc5.data import CLASS_NAMES, find_dataset, list_train, load_all, preprocess  # noqa: E402
 from lsc5.features import augment, stack_fixed  # noqa: E402
 
 FIG = ROOT / "figures"; RES = ROOT / "experiments" / "results"; AN = ROOT / "experiments" / "analysis"
 
 
 def main():
-    S = list_train(ROOT / "Dataset/train-001/train")
+    S = list_train(find_dataset()[0])
     y = np.array([s.label for s in S])
     # 1) Pareto precisión vs GFLOPs (validación exigente; v4/v5 = media sobre semillas)
     pts = [dict(name="ExtraTrees solo", acc=93.56, gflops=0.0008), dict(name="v1", acc=95.24, gflops=0.0929, label=(-9, -3, "right")),
@@ -26,11 +26,13 @@ def main():
            dict(name="v3", acc=99.07, gflops=0.0478, label=(9, -3, "left")),
            dict(name="v4", acc=99.00, gflops=0.0162, label=(0, -15, "center")),
            dict(name="v5", acc=99.16, gflops=0.0102, label=(0, -15, "center")),
-           dict(name="v6 (final)", acc=99.45, gflops=0.0086, label=(-10, 2, "right"))]
+           dict(name="v6", acc=99.45, gflops=0.0086, label=(-10, 2, "right")),
+           # v7 con las versiones de Cronos (v6 en ese mismo entorno: 99,73 %); se eligió por robustez
+           dict(name="v7 (final)", acc=99.66, gflops=0.0086, label=(-10, -12, "right"))]
     extra = json.loads((FIG / "pareto_extra.json").read_text()) if (FIG / "pareto_extra.json").exists() else []
-    F.pareto(pts + extra, FIG / "pareto.png", final="v6 (final)")
+    F.pareto(pts + extra, FIG / "pareto.png", final="v7 (final)")
     # 2) Matriz de confusión LOSO del modelo final
-    oof = np.load(RES / "gru_l1_noface_s0_oof.npy")
+    oof = np.load(RES / "gru_v7_s0_oof.npy")
     F.confusion(confusion_matrix(y, oof.argmax(1)), CLASS_NAMES, FIG / "confusion_loso.png",
                 "Matriz de confusión LOSO (1.125 videos)")
     # 3) Parámetros fonológicos y 4) robustez
@@ -47,7 +49,7 @@ def main():
     # 5) Canonicalización y mano fantasma (seña "Hola", sin rostro)
     pick = lambda m, c: next(s for s in S if s.signer == m and s.label == c and s.view == "V01")
     left = np.load(pick("M02", 2).path); right = np.load(pick("M03", 2).path)
-    raw_l = preprocess(left, canonicalize=False)[:2]; can_l = preprocess(left)[:2]; ref_r = preprocess(right)[:2]
+    raw_l = preprocess(left, canonicalize=False)[:2]; can_l = preprocess(left, metodo="centroide")[:2]; ref_r = preprocess(right, metodo="centroide")[:2]
     torch.manual_seed(3)
     Pg, Mg = stack_fixed([ref_r[0]], [ref_r[1]], 40)
     Pg, Mg = augment(Pg, Mg, 0.0, 0.0, 1.0)

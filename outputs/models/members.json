@@ -1,6 +1,6 @@
 [
  {
-  "name": "gru_noface",
+  "name": "gru_noface_v7",
   "kind": "nn",
   "cfg": {
    "arch": "gru",
@@ -23,7 +23,8 @@
    "p": 0.4,
    "p_mirror_bi": 0.5,
    "p_ghost": 0.3,
-   "d": 96
+   "d": 96,
+   "canon": "centroide"
   },
   "seeds": [
    0

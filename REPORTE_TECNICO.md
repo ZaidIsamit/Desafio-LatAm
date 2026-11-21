@@ -1,175 +1,127 @@
-# Reporte técnico: reconocimiento de señas aisladas LSC5
+# Reconocimiento de señas aisladas de la Lengua de Señas Colombiana (LSC5)
 
-**Desafío:** Reconocimiento de señas aisladas en Lengua de Señas Colombiana (LSC5), noviembre de 2026
-**Entregables:** `LSC5_solucion.ipynb` (entrenamiento e inferencia reproducibles), `submission.csv` y pesos en `outputs/models/`
+<p class="centro">Informe técnico</p>
 
-## 1. Resumen
+<p class="centro">LatAm AI Challenge, noviembre de 2026</p>
 
-Se construyó un clasificador de 5 señas (Café, Aromática, Hola, Qué necesitas, Con gusto) sobre los landmarks de MediaPipe Holistic entregados por la organización. El modelo final es **una sola red BiGRU de una capa con atención** (deep learning) que analiza **manos y brazos**; no usa el rostro.
+## Resumen
 
-| Métrica | Valor |
-|---|---|
-| **Accuracy LOSO** (entrena con 2 firmantes, valida con 1) | **99,91 %** (1 error en 1.125; macro-F1 99,91 %) |
-| **Accuracy exigente** (entrena con 1 firmante, valida con 2) | **99,82 %** con la semilla usada; 99,45 % de media sobre 3 semillas |
-| **GFLOPs por muestra** (batch 1, incluye preprocesamiento propio) | **0,0086** |
-| **Parámetros** | **99.430** |
-| Latencia por muestra (CPU, 1 hilo, desde el `.npy`) | 12 ms |
-| **Energía de entrenamiento** (CodeCarbon) | 0,0024 kWh · 0,61 g CO₂eq · 104 s (referencia en AMD Ryzen 7 3700X; ver §7) |
+El presente informe describe un sistema de clasificación de cinco señas aisladas de la Lengua de Señas Colombiana: Café, Aromática, Hola, Qué necesitas y Con gusto. El sistema opera sobre los puntos corporales extraídos con MediaPipe Holistic que entregó la organización, y su propósito central es reconocer correctamente las señas de una persona que no participó en el entrenamiento. El modelo final, denominado versión 7, es una única red neuronal recurrente bidireccional de una capa, con mecanismo de atención, que analiza la forma, la posición y el movimiento de las manos y los brazos y prescinde deliberadamente del rostro. Con las mismas versiones de software del servidor Cronos, el modelo alcanza una exactitud del 100 % en la validación que deja fuera a cada participante (cero errores en 1.125 videos) y del 100 % en el protocolo por sesiones del manual del servidor (cero errores en 250 videos). En una validación más exigente, en la que el modelo se entrena con una sola persona y se evalúa con las otras dos, obtiene un 99,66 % de exactitud media. Su costo de inferencia es de 0,0086 GFLOPs por muestra, con 99.430 parámetros y una latencia cercana a 12 milisegundos en un solo núcleo de CPU. Su entrenamiento completo en el servidor Cronos consumió 0,00318 kilovatios hora. La contribución más reciente del trabajo consiste en un conjunto de pruebas de estrés que simulan diferencias anatómicas y de calidad de detección entre personas. Estas pruebas permitieron identificar y corregir la principal fuente de fragilidad del sistema sin aumentar su costo.
 
-Las mejoras no vinieron de una arquitectura compleja, sino de **diagnosticar por qué fallaba la generalización entre personas** y corregir cada causa:
-1. **Lateralidad:** un firmante es zurdo, así que la mano dominante se canonicaliza.
-2. **Atajo de la segunda mano:** se corrige con la aumentación "mano fantasma".
-3. **Identidad facial:** las features del rostro identifican a la persona, no a la seña, así que se eliminan.
+## 1. Planteamiento del problema
 
-En paralelo se recorrió de forma sistemática la frontera precisión–costo: 6 versiones y más de 40 experimentos.
+La tarea consiste en asignar a cada video una de cinco señas. El conjunto de entrenamiento contiene grabaciones de tres personas y el de evaluación, de una cuarta persona distinta. Esta condición define el desafío. Un modelo puede aprender a reconocer a las personas que conoce en lugar de las señas, y entonces fallar ante alguien nuevo. Por esa razón, todas las decisiones de diseño descritas en este informe se tomaron con un criterio común: favorecer aquello que generaliza entre personas, aunque no mejore las cifras sobre las personas conocidas. Las bases del desafío establecen, además, que ante diferencias de exactitud iguales o inferiores a medio punto se prefiere el modelo con menos operaciones por muestra y, en segundo término, con menos parámetros. También exigen informar la energía consumida durante el entrenamiento. Por ello, la eficiencia se trató como un objetivo de diseño y no como un aspecto secundario.
 
-![Precisión vs. costo por versión](figures/pareto.png)
+## 2. Datos
 
-## 2. Datos y verificación
+El conjunto de entrenamiento comprende 1.125 videos de los participantes M02, M03 y M04: 75 videos por seña y por participante, registrados desde tres vistas de cámara. El conjunto de evaluación contiene 375 videos anónimos de un cuarto participante. Cada video está representado por una matriz de 1.662 valores por fotograma, que corresponden a los puntos de la pose, del rostro y de cada mano estimados por MediaPipe Holistic. Se verificó que todos los archivos tuvieran la forma esperada, que no contuvieran valores faltantes ni infinitos, y que su duración estuviera entre 33 y 97 fotogramas. La exploración inicial reveló un hecho decisivo: el participante M02 firma con la mano izquierda, mientras que M03 y M04 lo hacen con la derecha. Un modelo que no considera esta diferencia obtiene apenas entre un 22 % y un 36 % de exactitud al evaluarse con M02.
 
-- 1.125 muestras de entrenamiento: firmantes M02, M03 y M04; 75 por seña y firmante; 3 vistas.
-- Test: 375 muestras anónimas de un cuarto firmante.
-- Todos los `.npy` tienen forma `(n_fotogramas, 1662)`, sin NaN, con 33–97 fotogramas. Los videos son 1920×1080 a 24 fps y el número de fotogramas coincide con los landmarks.
-- **Hallazgo:** M02 firma con la mano izquierda y M03/M04 con la derecha. Un modelo ingenuo validado en M02 obtiene apenas 22–36 %.
+## 3. Preprocesamiento
 
-## 3. Preprocesamiento (determinista, muestra por muestra)
+El preprocesamiento es determinista y se aplica a cada muestra de manera independiente, sin estimar ninguna estadística sobre conjuntos de datos. Por eso puede aplicarse de forma idéntica a las muestras de evaluación como parte de la inferencia. Primero se seleccionan 85 puntos: siete de la parte superior de la pose, treinta y seis del rostro, que se usan solo para calcular distancias de referencia, y los veintiún puntos de cada mano. Las coordenadas horizontales se corrigen por la relación de aspecto del video para que las distancias sean isotrópicas. Luego se expresan en un marco corporal, con origen en el punto medio de los hombros y con el ancho de hombros como unidad de longitud, ambos calculados como medianas temporales de la propia muestra. Los huecos breves en la detección de las manos, de hasta seis fotogramas, se completan por interpolación lineal, y se conserva una máscara que indica en qué fotogramas cada mano fue efectivamente detectada. Por último, la secuencia se remuestrea a cuarenta fotogramas.
 
-1. Selección de 85 puntos: 7 de pose superior, 36 del rostro y 2×21 de manos.
-2. Coordenadas isotrópicas (x·16/9) y **marco corporal**: origen en el punto medio de los hombros y escala igual al ancho de hombros (medianas temporales de la propia muestra).
-3. Interpolación de huecos cortos (≤6 fotogramas) en la detección de manos; máscara de presencia por mano.
-4. **Canonicalización de lateralidad:** puntaje = 2·presencia + recorrido de la muñeca + 2·altura media de cada mano. Si domina la izquierda, la muestra se refleja (x→−x con intercambio de puntos simétricos y de manos). Acierta en 1.114/1.125 muestras de entrenamiento; los fallos están en señas bimanuales.
-5. Remuestreo temporal lineal a 40 fotogramas.
+El paso más importante es la canonicalización de la mano dominante. Para cada muestra se calcula un puntaje por mano que combina la fracción de fotogramas en que la mano fue detectada, el recorrido que realiza y la altura media a la que trabaja. Cuando el puntaje de la mano izquierda es mayor, la muestra se refleja horizontalmente, intercambiando los puntos simétricos y las dos manos. Así, la mano dominante ocupa siempre la misma posición. La versión 7 introduce un cambio en este cálculo: el recorrido se mide sobre el centroide de los veintiún puntos de la mano y no sobre el punto de la muñeca. La sección 8 explica las razones de este cambio. Con esta regla, la lateralidad conocida de los participantes se recupera correctamente en 1.115 de las 1.125 muestras de entrenamiento. Los diez casos restantes corresponden casi en su totalidad a la seña bimanual Qué necesitas, en la que ambas manos trabajan de forma simétrica.
 
-Ninguna transformación usa estadísticas de un conjunto de datos: se aplican igual a cada muestra de test, como parte de la inferencia.
+## 4. Representación y arquitectura del modelo
 
-![Canonicalización de la mano dominante y aumentación «mano fantasma»](figures/canonicalizacion.png)
+Para cada fotograma se calculan 370 variables: la posición de la pose superior y de cada mano en el marco corporal; la forma de cada mano, expresada respecto de su muñeca y normalizada por el tamaño de la palma; las distancias de la muñeca y de las yemas de los dedos a la nariz, la boca, el mentón y la frente; y las velocidades de la pose y de las manos. La estandarización de estas variables se estima exclusivamente con los datos de entrenamiento.
 
-## 4. Modelo
+La arquitectura aplica a cada fotograma una proyección lineal de 370 a 96 dimensiones, seguida de normalización por capa, una activación GELU y regularización por abandono. La secuencia resultante pasa por una red recurrente GRU bidireccional de una capa, con 64 unidades por dirección. Los estados de la red se resumen mediante una suma ponderada por atención y un máximo temporal, y una capa lineal final produce las probabilidades de las cinco clases. La seña predicha es la de mayor probabilidad, sin umbrales adicionales. El modelo tiene 99.430 parámetros.
 
-**Features por fotograma (370):**
-- Pose superior y posición de cada mano en el marco corporal.
-- Forma de cada mano (relativa a la muñeca y normalizada por el tamaño de la palma).
-- Distancias de muñeca y yemas a nariz, boca, mentón y frente.
-- Velocidades de pose y manos.
+Una decisión de diseño central es la exclusión de las variables del rostro. En la validación exigente, la misma red sin variables faciales mejoró en las tres semillas evaluadas, pasando de una exactitud media del 97,7 % al 99,45 %. La interpretación es que, con solo tres personas de entrenamiento, la geometría facial, propia de cada individuo, permitía al modelo identificar a la persona en lugar de la seña. El análisis lingüístico de la sección 12 confirma, además, que en estas cinco señas los rasgos no manuales aportan poca información discriminante.
 
-La estandarización se estima **solo con los datos de entrenamiento**.
+## 5. Entrenamiento y aumentación de datos
 
-**Arquitectura:** Dropout → Linear(370→96) → LayerNorm → GELU → BiGRU de 1 capa (64 unidades por dirección) → pooling por atención + max → Linear(5). Tiene 99.430 parámetros.
+La red se entrena durante cuarenta épocas con el optimizador AdamW (tasa de aprendizaje de 0,002 y decaimiento de pesos de 0,05), una política de tasa de aprendizaje de ciclo único, lotes de 32 muestras, suavizado de etiquetas de 0,1 y mezcla de muestras (mixup) con parámetro 0,4. Las aumentaciones se aplican solo durante el entrenamiento y buscan reproducir las diferencias que cabe esperar entre personas y grabaciones. Comprenden rotaciones, cambios de escala, deformaciones anisotrópicas, traslaciones y ruido en los puntos; rotaciones y escalados locales de cada mano; recortes y deformaciones no lineales del tiempo; y pérdidas simuladas de la detección de una mano. A ellas se suman dos aumentaciones específicas de este problema. La primera refleja con probabilidad 0,5 las señas bimanuales Aromática y Qué necesitas, para que el modelo tolere errores de canonicalización en ellas. La segunda, denominada mano fantasma, inserta con probabilidad 0,3 una mano estática en reposo cuando la mano no dominante no fue detectada. Con ello se evita que el modelo use la mera presencia de una segunda mano como atajo para reconocer las señas bimanuales.
 
-**Entrenamiento:** AdamW (lr 2e-3, weight decay 0,05), OneCycle, 40 épocas, batch 32, label smoothing 0,1 y **mixup** (α = 0,4).
+## 6. Protocolos de validación
 
-**Aumentaciones** (solo entrenamiento, intensidad ×1,5):
-- rotación, escala, anisotropía, traslación y ruido;
-- rotación y escala local de cada mano;
-- recorte y **deformación temporal** no lineal;
-- pérdida simulada de detección de una mano;
-- **espejo de las señas bimanuales** (Aromática, Qué necesitas) con p = 0,5;
-- **mano fantasma** (p = 0,3): si la mano no dominante está ausente, se inserta una mano estática en el torso, para que el modelo no use "hay una segunda mano" como atajo.
+Se emplearon tres protocolos, todos restringidos a los datos de entrenamiento. El primero es la validación que deja fuera a un participante: el modelo se entrena con dos personas y se evalúa con la tercera, rotando las tres combinaciones. Las tres vistas simultáneas de una misma ejecución nunca quedan a ambos lados de la partición. El segundo es el protocolo por sesiones descrito en el manual del servidor Cronos, que reserva para validación dos de las nueve sesiones de cada clase con la semilla 42, y cuyos resultados son comparables con las referencias del manual. El tercero es una validación exigente introducida en este trabajo: el modelo se entrena con una sola persona y se evalúa con las otras dos. Se recurrió a ella porque varias variantes alcanzaban entre un 99,7 % y un 100 % en el primer protocolo, en el que cada error equivale a 0,27 puntos, y esa validación ya no permitía distinguirlas. Las comparaciones de la validación exigente se informan como el promedio de tres semillas, para no confundir las diferencias reales con la variación propia del entrenamiento.
 
-**Decisión:** la clase con mayor probabilidad. No hay umbrales.
+## 7. Resultados
 
-## 5. Validación y selección de modelo
+La Tabla 1 resume el desempeño del modelo final. Todas las cifras corresponden a ejecuciones con las mismas versiones de software del servidor Cronos (Python 3.10 y PyTorch 2.4.1). Las validaciones de la versión 7 que deja fuera a un participante y por sesiones se repitieron en el propio servidor, mediante trabajos del gestor de colas con cuatro núcleos. Ambas obtuvieron un 100 % de exactitud y un F1 macro de 1,0, sin errores en 1.125 y 250 videos respectivamente. El cuaderno de entrega también se ejecutó completo en el servidor, con reentrenamiento incluido, sin errores.
 
-**Protocolo 1: LOSO**, la recomendación del manual. Se entrena con 2 firmantes y se valida con el tercero. Las vistas simultáneas de una ejecución nunca quedan a ambos lados de la partición.
+| Medida | Versión 7 (final) | Versión 6 |
+|---|---|---|
+| Exactitud dejando fuera a un participante | 100 % (0 de 1.125) | 100 % (0 de 1.125) |
+| Exactitud por sesiones, protocolo del manual | 100 % (0 de 250) | 100 % (0 de 250) |
+| Exactitud exigente, media de tres semillas | 99,66 % | 99,73 % |
+| Robustez media ante 19 perturbaciones | 99,26 % | 98,80 % |
+| Exactitud media con ruido en los puntos | 99,96 % | 98,40 % |
+| GFLOPs por muestra | 0,0086 | 0,0086 |
+| Parámetros | 99.430 | 99.430 |
 
-**Protocolo 2: exigente.** Se entrena con **un solo** firmante y se valida con los otros dos. Se introdujo porque varias variantes llegan a 99,7–100 % en LOSO y esa validación ya no las distingue (cada error vale 0,27 %).
+Las referencias del manual para el protocolo por sesiones son de aproximadamente un 82 % para una regresión logística y un 54 % para la red de ejemplo. En la validación exigente, las tres semillas de la versión 7 obtienen un 99,47 %, un 99,78 % y un 99,73 %. La diferencia frente a la versión 6, de 0,07 puntos, equivale a menos de dos muestras de 2.250 y es inferior a la variación entre semillas de un mismo modelo. Los errores que persisten se concentran en la seña Qué necesitas, que en ocasiones se confunde con Con gusto o con Aromática. Las tres comparten la intervención de ambas manos o una ejecución cercana al cuerpo. El modelo, además, reconoce cuándo duda. En la validación exigente, de las 6.308 predicciones emitidas con una confianza igual o superior a 0,6, solo una fue incorrecta, y todos los demás errores se produjeron con confianza inferior a ese valor.
 
-| Versión | Composición | Exigente | LOSO | GFLOPs | Parámetros |
+Las predicciones de la versión 7 sobre los 375 videos de evaluación coinciden en su totalidad con las de la versión 6. Esta comparación se realizó únicamente entre las dos salidas del propio equipo, sin acceso a etiquetas. Lo mismo ocurre con un ensamble de dos semillas de la versión 6, que coincide en las 375 predicciones. Esta convergencia de modelos entrenados de forma distinta indica que la predicción entregada no depende de una semilla ni de un detalle particular del preprocesamiento.
+
+## 8. Generalización ante variaciones anatómicas y de calidad de detección
+
+La persona de evaluación puede diferir de las de entrenamiento en sus proporciones corporales, y su grabación puede tener otra iluminación. El modelo no recibe la imagen, sino los puntos estimados por MediaPipe, de modo que la iluminación le llega únicamente a través de cómo se degradan esos puntos: temblor, dedos mal ubicados y pérdidas de la detección de la mano. Para comprobar que el modelo no depende de rasgos específicos de las tres personas de entrenamiento, se construyó una batería de diecinueve perturbaciones aplicadas a los puntos originales de la persona no vista en cada partición de la validación que deja fuera a un participante. Las perturbaciones anatómicas modifican la longitud de los brazos en un 15 %, el tamaño de las manos entre un 20 % y un 25 %, el ancho de los hombros en un 15 % y la posición de la cabeza en un 4 % del alto de la imagen. Las perturbaciones de calidad de detección incluyen ruido independiente en cada punto, temblor correlacionado en el tiempo, ruido solo en los dedos, pérdidas aisladas de la detección y pérdidas continuas de la mano durante un 40 % del video. Se añadieron, además, una inclinación de la cámara de 20 grados y una ejecución al doble de velocidad. Todas las variantes se evaluaron con exactamente las mismas perturbaciones.
+
+Esta batería permitió un hallazgo concreto. En la versión 6, la totalidad de los errores bajo ruido provenía de una sola causa: el temblor de los puntos inflaba el recorrido medido sobre la muñeca, y la regla de mano dominante se invertía. Cuando la canonicalización era correcta, la red acertaba el 100 % de las muestras incluso con el ruido más intenso. Se compararon entonces distintas formas de medir el recorrido. La que usa el centroide de los veintiún puntos de la mano promedia el temblor y resultó mejor o igual que la regla original en todas las condiciones. En los datos sin perturbar recupera la lateralidad en 1.115 casos frente a 1.114. Con ruido intenso lo hace en 1.111 casos frente a 1.053. Con brazos más cortos o más largos, hombros más estrechos, manos más grandes o la cámara inclinada, lo hace en al menos 1.115 casos. Como la red no cambia, el costo de inferencia tampoco cambia. La Tabla 2 muestra el efecto sobre la exactitud.
+
+| Condición | Versión 6 | Versión 7 |
+|---|---|---|
+| Sin perturbación | 100,00 % | 100,00 % |
+| Ruido en los puntos, 1 % del ancho de imagen | 97,69 % | 99,91 % |
+| Ruido en los puntos, 2 % del ancho de imagen | 97,24 % | 99,91 % |
+| Temblor correlacionado en el tiempo | 99,20 % | 99,91 % |
+| Ruido solo en los dedos | 98,58 % | 99,91 % |
+| Mitad de las detecciones de mano perdidas | 99,56 % | 99,73 % |
+| Pérdida continua de una mano en el 40 % del video | 89,60 % | 90,40 % |
+| Cámara inclinada 20 grados | 99,47 % | 99,73 % |
+| Brazos un 15 % más cortos o más largos | 99,82 % y 99,91 % | 99,91 % y 99,91 % |
+| Manos un 20 % más chicas o un 25 % más grandes | 99,20 % y 99,73 % | 98,93 % y 99,73 % |
+| Hombros un 15 % más estrechos o más anchos | 99,82 % y 100,00 % | 99,91 % y 100,00 % |
+| Cabeza desplazada hacia arriba o hacia abajo | 99,02 % y 99,91 % | 98,40 % y 99,91 % |
+| Media de las condiciones anatómicas | 99,68 % | 99,59 % |
+| Media de las condiciones de detección | 97,63 % | 98,76 % |
+| Media de las diecinueve perturbaciones | 98,80 % | 99,26 % |
+
+La selección de la versión 7 siguió reglas fijadas antes de conocer los resultados, y el proceso se informa tal como ocurrió. Una primera regla exigía que la nueva versión mejorara tanto la media anatómica como la de calidad de detección. La versión 7 mejoró la segunda en más de un punto, pero quedó 0,09 puntos por debajo en la primera, debido sobre todo a la condición en que la cabeza se desplaza hacia arriba y a la de manos más chicas, por lo que esa regla no se cumplió en sentido estricto. Se formuló entonces, antes de ejecutar una nueva ronda de variantes, una segunda regla. Esta exige no perder más de una décima de punto en la validación exigente, mantener al menos un 99,8 % en la validación que deja fuera a un participante y maximizar la robustez media sobre las diecinueve perturbaciones. Además de la versión 7, cumplen el requisito de exactitud exigente las variantes con suavizado temporal, con y sin ruido adicional (99,68 % y 99,73 %), pero su robustez media es de solo 98,86 % y 98,91 %. La versión 7 es, entre las que satisfacen ese requisito, la de mayor robustez media, que supera en casi medio punto a la de la versión 6. En la validación que deja fuera a un participante obtuvo un 100 %. Las variantes que añaden suavizado temporal o pérdidas de mano más largas durante el entrenamiento obtienen una robustez media algo mayor, de entre un 99,35 % y un 99,50 %, pero reducen la exactitud exigente a entre un 99,35 % y un 99,61 %. Se prefirió no sacrificar la validación más cercana a la situación real de evaluación.
+
+## 9. Evolución del modelo y alternativas descartadas
+
+El modelo final es el resultado de siete versiones y más de sesenta experimentos, cuya evolución resume la Tabla 3. Las cifras de las versiones 1 a 6 se midieron en el entorno de desarrollo y las de la versión 7, con las versiones de software de Cronos. En ese mismo entorno, la versión 6 obtiene un 99,73 % en la validación exigente.
+
+| Versión | Composición | Exactitud exigente | Dejando fuera a un participante | GFLOPs | Parámetros |
 |---|---|---|---|---|---|
-| Baseline | ExtraTrees sin canonicalización | — | 68,9 % | — | — |
-| Baseline | ExtraTrees con canonicalización | 93,6 % | 98,0 % | <0,001 | — |
-| v1 | 6 BiGRU con mano fantasma | 95,2 % | 100 % | 0,093 | 1,13 M |
-| v2 | 3 BiGRU + 3 ExtraTrees | 98,7 % | 99,8 % | 0,048 | 1,20 M |
-| v3 | 3 BiGRU fuertes + 3 ExtraTrees aumentados | 99,1 % | 99,9 % | 0,048 | 2,83 M |
-| v4 | 1 BiGRU (2 capas) + 1 ExtraTrees compacto | 99,0 %* | 99,9 % | 0,016 | 0,33 M |
-| v5 | 1 BiGRU (1 capa) + 1 ExtraTrees compacto | 99,2 %* | 99,9 % | 0,010 | 0,25 M |
-| **v6 (final)** | **1 BiGRU (1 capa) sin rostro** | **99,45 %*** | **99,9 %** | **0,0086** | **0,10 M** |
+| 1 | Seis redes GRU con mano fantasma | 95,2 % | 100 % | 0,093 | 1,13 millones |
+| 2 | Tres redes GRU y tres ExtraTrees | 98,7 % | 99,8 % | 0,048 | 1,20 millones |
+| 3 | Tres redes GRU reforzadas y tres ExtraTrees aumentados | 99,1 % | 99,9 % | 0,048 | 2,83 millones |
+| 4 | Una red GRU de dos capas y un ExtraTrees compacto | 99,0 % | 99,9 % | 0,016 | 0,33 millones |
+| 5 | Una red GRU de una capa y un ExtraTrees compacto | 99,2 % | 99,9 % | 0,010 | 0,25 millones |
+| 6 | Una red GRU de una capa sin rostro | 99,45 % | 99,9 % | 0,0086 | 0,10 millones |
+| 7 | Versión 6 con mano dominante por centroide | 99,66 % | 100 % | 0,0086 | 0,10 millones |
 
-\* Media sobre semillas.
+Con el fin de verificar que la versión final no podía mejorarse por otras vías, se evaluaron con tres semillas, en las versiones de software de Cronos, numerosas alternativas, ninguna de las cuales superó a las versiones 6 y 7. La destilación de tres redes en una sola obtuvo un 99,39 %. La incorporación de los ángulos entre las falanges y de la orientación de la palma, un 99,14 %. Las redes más angostas, con 48 o 32 unidades, alcanzaron entre un 99,02 % y un 99,51 %, y una mayor intensidad del ruido durante el entrenamiento, un 99,56 %. Los ensambles de varias semillas de la versión 6 alcanzan un 99,82 % con dos semillas y un 99,91 % con tres. Sin embargo, sus predicciones sobre el conjunto de evaluación son idénticas a las de una sola red, a un costo dos o tres veces mayor, por lo que no se adoptaron. En etapas anteriores se habían descartado, con evidencia, la combinación de una capa convolucional con un transformador, por su inestabilidad entre semillas; las redes convolucionales temporales; las redes recurrentes unidireccionales o con menos fotogramas; el aumento de datos en tiempo de inferencia; la regresión logística; y el espejo aleatorio de todas las clases como sustituto de la canonicalización.
 
-**Hallazgo central: el rostro identifica a la persona, no a la seña.**
-- La misma red, sin las features del rostro, mejora en la validación exigente en **las 3 semillas**: de 97,7 % a 99,45 % de media.
-- Con solo 3 firmantes, la geometría facial (propia de cada persona) le permitía al modelo memorizar quién firmaba.
-- Sin ella, una sola red supera a todos los ensambles anteriores y se elimina el modelo de árboles (−61 % de parámetros).
+## 10. Eficiencia computacional
 
-![Con vs. sin rostro](figures/rostro.png)
+El costo de inferencia es de 0,0086 GFLOPs por muestra con lotes de una muestra, contando una multiplicación seguida de una suma como dos operaciones. Esta cifra incluye unos 7,9 millones de operaciones de la red, unos 0,3 millones del cálculo de variables, estimado de forma conservadora, y unos 0,4 millones del preprocesamiento propio. El conteo analítico se verificó con el contador de operaciones de PyTorch. No incluye la extracción de puntos con MediaPipe, que realizó la organización. El modelo tiene 99.430 parámetros y su latencia, desde el archivo de puntos hasta la predicción, es de aproximadamente 12 milisegundos por muestra en un solo núcleo de CPU. Frente a la primera versión, el modelo final realiza once veces menos operaciones y tiene once veces menos parámetros, con mayor exactitud.
 
-**Otros descartes, con evidencia** (detalle en el notebook):
-- Conv1D+Transformer (inestable entre semillas).
-- TCN.
-- GRU unidireccional, de 30 o 24 pasos o más angosta: más baratas, pero pierden 0,2–0,6 puntos.
-- Test-time augmentation.
-- Regresión logística.
-- ExtraTrees junto a la GRU sin rostro: no mejora.
+## 11. Consumo energético
 
-![Matriz de confusión LOSO](figures/confusion_loso.png)
+La energía del entrenamiento completo del modelo final se mide con CodeCarbon en modo sin conexión, con Colombia como país de referencia. Se registran tanto la energía en kilovatios hora como las emisiones equivalentes de dióxido de carbono. En el servidor Cronos, que comparten trece grupos, la medición se configura en modo de proceso, de manera que contabiliza solo el proceso de entrenamiento y no los trabajos de los demás grupos. El número de hilos se ajusta a los procesadores asignados por el gestor de colas. Como referencia, el entrenamiento en un procesador AMD Ryzen 7 3700X con ocho hilos consumió 0,0015 kilovatios hora, equivalentes a 0,38 gramos de dióxido de carbono, en 77 segundos. La medición oficial se realizó en el servidor Cronos, equipado con dos procesadores Intel Xeon Gold 6138, en un trabajo del gestor de colas con cuatro núcleos asignados. El entrenamiento completo consumió 0,00318 kilovatios hora, equivalentes a 0,83 gramos de dióxido de carbono, en 88 segundos de duración y 344 segundos de tiempo de CPU. En esa misma ejecución, el modelo reentrenado en el servidor produjo predicciones idénticas a las entregadas en las 375 muestras de evaluación. Confirmó, además, un costo de 0,0086 GFLOPs por muestra, 99.430 parámetros y una latencia de 11,7 milisegundos por muestra en un solo núcleo.
 
-## 6. Eficiencia (criterios de desempate)
+## 12. Interpretación lingüística
 
-- **GFLOPs por muestra = 0,0086** (batch 1). Conteo analítico, verificado contra `torch.utils.flop_counter`, con 1 multiplicación-suma = 2 FLOPs:
+Las lenguas de señas se describen por la configuración de la mano, su orientación, su ubicación, su movimiento y los rasgos no manuales. Para estimar qué parámetros utiliza el modelo, se desordenaron entre videos las variables asociadas a cada parámetro sobre la persona no vista y se midió la caída de exactitud. La configuración de la mano resultó el parámetro principal, con una caída media de 44,9 puntos, que alcanza 53,6 puntos en Qué necesitas. La ubicación ocupa el segundo lugar, con 28,1 puntos en promedio, y es determinante en la seña Hola, que se reconoce sobre todo por su ejecución junto a la frente (56,8 puntos). El movimiento tiene un peso menor, salvo en Aromática (10,5 puntos). Estos resultados son coherentes con la descripción lingüística de las señas y respaldan la exclusión del rostro para este vocabulario.
 
-  | Componente | MFLOPs |
-  |---|---|
-  | BiGRU (proyección, compuertas, atención y cabeza) | 7,9 |
-  | Cálculo de features (estimación conservadora) | 0,3 |
-  | Preprocesamiento propio | 0,4 |
+## 13. Integridad y uso responsable
 
-  No incluye la extracción con MediaPipe, porque los landmarks los entregó la organización.
-- **Parámetros = 99.430.**
-- **Latencia:** 12 ms por muestra en CPU con un solo hilo, desde el `.npy` crudo hasta la predicción.
-- **Resultado:** frente a la primera versión, **11 veces menos operaciones y 11 veces menos parámetros**, con mayor precisión.
+El conjunto de evaluación se utilizó exclusivamente para la inferencia, una vez fijado el modelo. No se empleó para entrenar, normalizar, ajustar umbrales ni seleccionar modelos. Tampoco se inspeccionó la distribución de sus predicciones. La única comparación realizada sobre ese conjunto fue la concordancia entre salidas del propio equipo, descrita en la sección 7, que no utiliza etiquetas. No se utilizaron nombres originales de archivos, metadatos ni ninguna información que pudiera revelar las etiquetas de evaluación. Solo se emplearon los datos oficiales, sin datos externos ni modelos preentrenados. No se intentó identificar a las personas grabadas, el repositorio de código excluye los datos y estos no se redistribuyeron. Las reglas de selección de modelos se registraron antes de conocer los resultados correspondientes, y la sección 8 informa el único caso en que una regla no se cumplió estrictamente.
 
-## 7. Energía de entrenamiento (CodeCarbon)
+## 14. Limitaciones
 
-El entrenamiento completo (`fit_members(..., track_energy=True)`) se mide con CodeCarbon (`OfflineEmissionsTracker`, país COL). Se guardan `outputs/models/energy.json` y `emissions.csv`.
+El vocabulario se limita a cinco señas y los datos, a cuatro personas, de modo que un buen resultado en la persona de evaluación mide el desempeño en ella y no garantiza la generalización a toda la población señante. Las tres vistas de una misma ejecución están correlacionadas, por lo que el número de ejecuciones independientes es menor que el de videos, y las diferencias inferiores a un punto deben interpretarse con cautela. Prescindir del rostro es válido para estas cinco señas, pero en un vocabulario más amplio la expresión facial cumple funciones gramaticales y debería modelarse con variables normalizadas por persona. La canonicalización de la mano dominante sigue siendo una regla heurística, y una persona que use ambas manos de forma muy simétrica podría quedar orientada al revés, situación que mitiga el espejo de las señas bimanuales durante el entrenamiento. La condición más difícil identificada es la pérdida continua de una mano durante buena parte del video, en la que la exactitud desciende a cerca del 90 %. Entrenar con pérdidas más largas eleva esa cifra a cerca del 93 %, pero reduce la exactitud exigente, y se optó por no adoptarlo.
 
-- **Medición de referencia** (AMD Ryzen 7 3700X, solo CPU): **0,0024 kWh**, **0,61 g CO₂eq**, 104 s.
-- **Medición oficial en el clúster UNAB:** *[completar tras ejecutar el notebook con `RETRAIN=True` en el clúster: kWh, g CO₂eq, duración y hardware]*.
+## 15. Reproducibilidad
 
-## 8. ¿Qué aprendió el modelo? Parámetros de la seña y robustez
+El código fuente se organiza en el paquete lsc5. El cuaderno LSC5_solucion.ipynb es autocontenido y, según su configuración, utiliza los pesos guardados o reentrena el modelo midiendo su energía. El programa train_final.py entrena el modelo final y genera el archivo de predicciones. El programa validate_cronos.py ejecuta las validaciones por participante y por sesiones. El programa predecir.py realiza la inferencia sobre una carpeta o sobre un archivo individual, con probabilidades opcionales. La carpeta experiments contiene todos los experimentos, el barrido de variantes y las pruebas de estrés, con sus resultados guardados. La carpeta cronos contiene los trabajos para el gestor de colas del servidor, y el documento CRONOS.md describe el procedimiento completo de ejecución. Las semillas están fijadas y el método de canonicalización queda registrado junto con los pesos del modelo, de modo que el entrenamiento, la evaluación y la inferencia aplican siempre la misma transformación. Se verificó que, con las versiones de software de Cronos y el mismo procesador, el reentrenamiento ejecutado desde el cuaderno reproduce bit a bit los pesos entregados y el mismo archivo de predicciones. Con otro procesador u otra versión de PyTorch los pesos pueden diferir levemente, aunque el procedimiento y la semilla son idénticos. El repositorio incluye, además, un conjunto de pruebas automáticas que no requieren los datos de la competencia. Estas pruebas verifican que un firmante zurdo y uno diestro que ejecutan la misma seña producen exactamente las mismas variables de entrada, que la regla de mano dominante no se invierte ante un temblor intenso de los puntos, que el costo del modelo coincide con el informado, que el entrenamiento es determinista y que la validación del archivo de entrega rechaza archivos mal formados. Las versiones anteriores del modelo se conservan en outputs/v1 a outputs/v6.
 
-**Parámetros fonológicos.** Las lenguas de señas se describen por configuración, orientación, ubicación, movimiento y rasgos no manuales. Con los modelos LOSO, sobre el firmante no visto, se desordenan entre videos las features de cada parámetro y se mide la caída de acierto:
-- La **configuración** de la mano es el parámetro principal (45 puntos en promedio).
-- **Hola** se reconoce sobre todo por su **ubicación** junto a la frente (56 puntos).
-- El **movimiento** pesa sobre todo en **Aromática**.
+## 16. Conclusiones
 
-Es coherente con la descripción lingüística de estas señas.
-
-![Parámetros de la seña](figures/parametros_lsc.png)
-
-**Robustez.** Se perturban los landmarks crudos del firmante no visto (LOSO):
-
-| Condición | Accuracy |
-|---|---|
-| 50 % de detecciones de mano perdidas | **99,5 %** |
-| Cámara inclinada 20° | **99,6 %** |
-| Velocidad de ejecución ×0,5 a ×2 | **99,7–100 %** |
-| Ruido de 1–2 % del ancho de imagen en cada punto | 97,6 % |
-
-![Robustez](figures/robustez.png)
-
-## 9. Integridad y uso responsable
-
-- El test se usó **exclusivamente para inferencia**, una vez fijado el modelo. No se usó para entrenar, normalizar, ajustar umbrales ni seleccionar modelos, y no se inspeccionó la distribución de sus predicciones.
-- No se usaron nombres originales, metadatos ni ningún archivo que pudiera revelar etiquetas del test.
-- Solo se usaron los datos oficiales; no hay datos externos ni modelos preentrenados. Las figuras muestran únicamente esqueletos de manos y brazos, sin rostro.
-- No se intentó identificar a las personas grabadas ni se redistribuyeron los datos: el repositorio de código excluye la carpeta del dataset.
-
-## 10. Limitaciones
-
-- 5 señas aisladas y 4 personas: un buen resultado mide el desempeño en el firmante reservado, no la generalización a toda la población.
-- Las tres vistas de una ejecución están correlacionadas, así que hay menos ejecuciones independientes que videos.
-- **Prescindir del rostro es válido para estas 5 señas**, cuyos rasgos no manuales aportan poco. En un vocabulario mayor de LSC, la expresión facial es gramaticalmente relevante y habría que modelarla con features normalizadas por persona.
-- La canonicalización es heurística; con un firmante que use ambas manos de forma muy simétrica, la orientación puede quedar invertida (mitigado con el espejo de señas bimanuales).
-- Un único modelo varía algo entre semillas (exigente: 99,0–99,8 %).
-
-## 11. Reproducibilidad
-
-- Python 3.14, PyTorch 2.15 (CPU), scikit-learn 1.8, NumPy 2.4, CodeCarbon 3.3; semillas fijas. Reentrenar en la misma CPU reproduce exactamente los mismos pesos (verificado).
-- `LSC5_solucion.ipynb` es autocontenido.
-  - Con `RETRAIN=False` usa los pesos de `outputs/models/`.
-  - Con `RETRAIN=True` reentrena (~2 min en CPU) midiendo la energía.
-- El código fuente está en `lsc5/`.
-  - `train_final.py` produce el mismo resultado desde la línea de comandos.
-  - `experiments/` contiene ambas validaciones, el análisis y la bitácora completa.
-  - Las versiones anteriores quedan en `outputs/v1` a `v5`.
+El sistema alcanza una exactitud perfecta en las dos validaciones estándar y un 99,66 % en una validación más exigente, con un costo de inferencia mínimo. Sus resultados no se apoyan en una arquitectura compleja, sino en el diagnóstico sistemático de las causas por las que un modelo falla ante una persona nueva y en la corrección de cada una de ellas: la lateralidad del firmante, el atajo de la segunda mano, la identificación de la persona a través del rostro y, en la versión final, la fragilidad de la regla de mano dominante ante el temblor de los puntos. Las pruebas de estrés anatómicas y de calidad de detección muestran que el modelo final no depende de las proporciones corporales ni de la calidad de grabación de las personas de entrenamiento, y precisan las condiciones en que su desempeño podría degradarse.

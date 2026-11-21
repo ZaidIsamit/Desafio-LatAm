@@ -11,25 +11,60 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from .data import CLASSES, list_test, load_all
+from .data import CLASSES, canon_of, list_test, load_all
 from .tabular import make_tabular, summarize, summarize_augmented
-from .train import DEFAULT, build, predict_proba, train_model
+from .train import DEFAULT, build, predict_proba, train_model, train_teachers
+
+
+# TDP (W) y nº de hilos por socket de CPUs conocidas, para la estimación de respaldo sin CodeCarbon
+CPU_TDP = {"Gold 6138": (125.0, 40), "Ryzen 7 3700X": (65.0, 16)}
+
+
+def _cpu_model() -> str:
+    try:
+        for line in open("/proc/cpuinfo", encoding="utf-8"):
+            if line.startswith("model name"):
+                return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    import platform
+    return platform.processor()
+
+
+def _run_context() -> dict:
+    import os
+    import platform
+    return dict(host=platform.node(), python=platform.python_version(), torch=torch.__version__,
+                numpy=np.__version__, threads=torch.get_num_threads(), cpu=_cpu_model(),
+                slurm_job_id=os.environ.get("SLURM_JOB_ID"), slurm_cpus=os.environ.get("SLURM_CPUS_PER_TASK"))
 
 
 @contextmanager
-def energy_tracker(out_dir: Path, project: str, country: str = "COL"):
+def energy_tracker(out_dir: Path, project: str, country: str | None = None):
     """Mide energía (kWh) y emisiones (kg CO2eq) con CodeCarbon, sin conexión a internet.
 
+    En un servidor compartido (Cronos) se mide SOLO este proceso (tracking_mode="process"):
+    el modo por defecto ("machine") sumaría el consumo de los trabajos de los demás grupos.
     Escribe out_dir/emissions.csv (formato CodeCarbon) y entrega un dict con el resumen.
-    Si CodeCarbon no está instalado, sólo mide el tiempo.
+    Siempre registra el tiempo de CPU del proceso; si CodeCarbon no está disponible y la CPU es
+    conocida, agrega una estimación por TDP (energy_kwh_estimado), declarada como tal.
     """
-    info = dict(project=project, energy_kwh=None, emissions_kg=None, duration_s=None)
-    t0 = time.time()
+    import os
+    country = country or os.environ.get("LSC5_COUNTRY", "COL")
+    info = dict(project=project, country=country, energy_kwh=None, emissions_kg=None, duration_s=None,
+                tracking_mode=None, **_run_context())
+    t0, c0 = time.time(), time.process_time()
+    tracker = None
     try:
         from codecarbon import OfflineEmissionsTracker
-        tracker = OfflineEmissionsTracker(project_name=project, country_iso_code=country, output_dir=str(out_dir),
-                                          log_level="error", save_to_file=True, measure_power_secs=5)
+        kw = dict(project_name=project, country_iso_code=country, output_dir=str(out_dir), log_level="error",
+                  save_to_file=True, measure_power_secs=5, tracking_mode="process")
+        try:  # varios grupos pueden usar CodeCarbon a la vez en el mismo servidor
+            tracker = OfflineEmissionsTracker(allow_multiple_runs=True, **kw)
+        except TypeError:  # versiones antiguas sin ese argumento
+            tracker = OfflineEmissionsTracker(**kw)
         tracker.start()
+        info["tracking_mode"] = "process"
     except Exception as err:  # noqa: BLE001
         print("  CodeCarbon no disponible:", err)
         tracker = None
@@ -37,12 +72,18 @@ def energy_tracker(out_dir: Path, project: str, country: str = "COL"):
         yield info
     finally:
         info["duration_s"] = time.time() - t0
+        info["cpu_seconds"] = time.process_time() - c0
         if tracker is not None:
             info["emissions_kg"] = tracker.stop()
             data = tracker.final_emissions_data
             info["energy_kwh"] = getattr(data, "energy_consumed", None)
             info["cpu_model"] = getattr(data, "cpu_model", None)
             info["gpu_model"] = getattr(data, "gpu_model", None)
+        else:
+            tdp = next((v for k, v in CPU_TDP.items() if k in info["cpu"]), None)
+            if tdp:
+                info["energy_kwh_estimado"] = info["cpu_seconds"] * tdp[0] / tdp[1] / 3.6e6
+                info["estimacion"] = f"tiempo de CPU x TDP por hilo ({tdp[0]:.0f} W / {tdp[1]} hilos); sin RAM"
 
 
 def fit_members(Ps, Ms, y, members, out_dir: Path, verbose=True, reuse=True, track_energy=False):
@@ -60,7 +101,9 @@ def fit_members(Ps, Ms, y, members, out_dir: Path, verbose=True, reuse=True, tra
         (out_dir / "energy.json").write_text(json.dumps(info, indent=1, default=str))
         if verbose:
             print(f"  Energía de entrenamiento: {info['energy_kwh']} kWh, {info['emissions_kg']} kg CO2eq, "
-                  f"{info['duration_s']:.0f} s")
+                  f"{info['duration_s']:.0f} s, {info['cpu_seconds']:.0f} s de CPU, {info['threads']} hilos")
+            if info.get("energy_kwh_estimado") is not None:
+                print(f"  Estimación sin CodeCarbon: {info['energy_kwh_estimado']:.5f} kWh ({info['estimacion']})")
         return info
     _fit(Ps, Ms, y, members, out_dir, verbose, reuse)
 
@@ -68,6 +111,7 @@ def fit_members(Ps, Ms, y, members, out_dir: Path, verbose=True, reuse=True, tra
 def _fit(Ps, Ms, y, members, out_dir: Path, verbose=True, reuse=True):
     signature = dict(n=len(y), y_sum=int(np.sum(y)), lens=int(sum(len(p) for p in Ps)))
     for mem in members:
+        teachers = None  # destilación: las profesoras solo se usan al entrenar, no en la inferencia
         for sd in mem["seeds"]:
             f = out_dir / f"{mem['name']}_s{sd}"
             if mem["kind"] == "nn":
@@ -78,7 +122,11 @@ def _fit(Ps, Ms, y, members, out_dir: Path, verbose=True, reuse=True):
                     if verbose:
                         print("  reutilizado", f.name, flush=True)
                     continue
-                model = train_model(Ps, Ms, y, cfg, seed=sd)
+                if cfg.get("kd") and teachers is None:
+                    if verbose:
+                        print(f"  entrenando {cfg['kd']} redes profesoras (destilación)", flush=True)
+                    teachers = train_teachers(Ps, Ms, y, cfg)
+                model = train_model(Ps, Ms, y, cfg, seed=sd, teachers=teachers)
                 torch.save(model.state_dict(), f.with_suffix(".pt"))
                 f.with_suffix(".json").write_text(meta)
             else:
@@ -143,5 +191,6 @@ def validate_submission(path, template):
 
 def predict_test(test_root, template, out_dir: Path):
     samples = list_test(test_root, template)
-    Ps, Ms, mir = load_all(samples)  # transformación determinista, muestra por muestra
+    metodo = canon_of(json.loads((out_dir / "members.json").read_text()))
+    Ps, Ms, mir = load_all(samples, metodo=metodo)  # transformación determinista, muestra por muestra
     return predict_members(Ps, Ms, out_dir), mir

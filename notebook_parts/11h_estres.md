@@ -1,0 +1,10 @@
+## 10.4 Generalización a una persona nueva: variaciones anatómicas y de calidad de detección (v7)
+
+El firmante de test es una persona distinta. Su cuerpo puede tener otras proporciones y su grabación puede tener otra iluminación. El modelo no ve la imagen, solo los landmarks de MediaPipe, así que la iluminación le llega a través de cómo se degradan esos puntos: temblor, dedos mal ubicados y pérdidas de la mano. Para comprobar que el modelo no depende de los rasgos específicos de las tres personas de entrenamiento, se perturban los landmarks crudos del firmante no visto en cada partición LOSO. Las perturbaciones son 19, idénticas para todas las variantes (misma semilla):
+
+- **Anatomía:** brazos un 15 % más cortos o más largos; manos un 20 % más chicas o un 25 % más grandes; hombros un 15 % más estrechos o más anchos; cabeza desplazada un 4 % del alto de la imagen.
+- **Calidad de detección:** ruido independiente por punto, temblor correlado en el tiempo, ruido solo en los dedos, pérdidas sueltas de la mano y pérdidas en ráfaga (un tramo continuo del 40 % del clip); además, cámara inclinada 20° y velocidad doble.
+
+**Hallazgo.** Con la v6, *todos* los errores bajo ruido venían de una sola causa: el temblor inflaba el recorrido de la muñeca y la regla de mano dominante se invertía. Con la canonicalización correcta, la red acertaba el 100 % incluso con el ruido más fuerte. La v7 mide el recorrido del **centroide de los 21 puntos de la mano**, que promedia el temblor. Así acierta la lateralidad conocida en 1.115/1.125 muestras en limpio (v6: 1.114) y en al menos 1.111/1.125 con ruido, temblor, variaciones anatómicas y rotación (v6: hasta 1.053). La red es exactamente la misma, así que el costo no cambia.
+
+La regla de adopción se fijó antes de ver los resultados. Exigía no perder más de 0,10 puntos en la validación exigente, tener LOSO ≥ 99,8 % y mejorar la robustez media frente a v6. Las variantes con más ruido o pérdidas en el entrenamiento, y con suavizado temporal, mejoran algunas condiciones, pero bajan la validación exigente por debajo del umbral.

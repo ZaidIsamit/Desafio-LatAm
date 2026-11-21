@@ -66,6 +66,33 @@ class Sample:
     camera: str = ""
 
 
+def find_dataset(base: str | Path | None = None) -> tuple[Path, Path]:
+    """Ubica (TRAIN_DIR, TEST_DIR) sin depender de cómo se descomprimió el dataset.
+
+    TRAIN_DIR contiene landmarks/sign_01..05/*.npy; TEST_DIR contiene landmarks/*.npy y
+    submission_template.csv. Busca en `base`, $LSC5_DATA, ./Dataset y ~/Dataset (servidor Cronos).
+    """
+    cands = [base, os.environ.get("LSC5_DATA"), "Dataset", Path.home() / "Dataset"]
+    for c in cands:
+        if not c or not Path(c).expanduser().is_dir():
+            continue
+        root = Path(c).expanduser()
+        tr = sorted(p.parent.parent for p in root.glob("**/landmarks/sign_01") if p.is_dir())
+        te = sorted(p.parent for p in root.glob("**/submission_template.csv") if (p.parent / "landmarks").is_dir())
+        if tr and te:
+            return tr[0], te[0]
+    raise FileNotFoundError("No se encontró el dataset (landmarks/sign_01 y submission_template.csv). "
+                            "Descomprime Train.zip/Test.zip o indica la carpeta con LSC5_DATA=/ruta.")
+
+
+def cpu_threads(default_max: int = 8) -> int:
+    """Hilos de CPU a usar: los asignados por Slurm si existen (Cronos: máx. 4), si no hasta default_max."""
+    for var in ("SLURM_CPUS_PER_TASK", "LSC5_THREADS"):
+        if os.environ.get(var, "").isdigit():
+            return max(1, int(os.environ[var]))
+    return max(1, min(default_max, os.cpu_count() or 1))
+
+
 def list_train(root: str | Path) -> list[Sample]:
     root = Path(root)
     out = []
@@ -101,7 +128,7 @@ def _interp_gaps(arr: np.ndarray, present: np.ndarray, max_gap: int = 6) -> tupl
     return arr, present
 
 
-def preprocess(raw: np.ndarray, canonicalize: bool = True) -> tuple[np.ndarray, np.ndarray, bool]:
+def preprocess(raw: np.ndarray, canonicalize: bool = True, metodo: str = "muneca") -> tuple[np.ndarray, np.ndarray, bool]:
     """(T, 1662) -> P (T, K, 3) normalizado al cuerpo, mask (T, 2) de manos [izq, der].
 
     1. Coordenadas isotrópicas (x * 16/9).
@@ -146,27 +173,42 @@ def preprocess(raw: np.ndarray, canonicalize: bool = True) -> tuple[np.ndarray, 
     mask = np.stack([lp, rp], 1).astype(np.float32)
 
     mirrored = False
-    if canonicalize and dominant_is_left(P, mask):
+    if canonicalize and dominant_is_left(P, mask, metodo):
         P, mask = mirror(P, mask)
         mirrored = True
     return P.astype(np.float32), mask, mirrored
 
 
-def dominant_is_left(P: np.ndarray, mask: np.ndarray) -> bool:
+CANON_METODOS = ("muneca", "centroide")
+
+
+def dominant_is_left(P: np.ndarray, mask: np.ndarray, metodo: str = "muneca") -> bool:
     """Mano dominante = la más detectada, que más recorre y que más alto trabaja.
 
-    puntaje = 2*fracción_detectada + recorrido_muñeca + 2*altura_media
+    puntaje = 2*fracción_detectada + recorrido + 2*altura_media
     (en unidades de ancho de hombros; y crece hacia abajo). Se usan los landmarks
-    de la mano y no la muñeca de la pose porque ésta es muy ruidosa en la vista
-    lateral. En entrenamiento acierta la lateralidad conocida en 1.114/1.125
-    muestras; los fallos se concentran en la seña bimanual sign_04.
+    de la mano y no la muñeca de la pose porque ésta es muy ruidosa en la vista lateral.
+
+    metodo="muneca" (v6): recorrido del punto de la muñeca. Acierta la lateralidad conocida en
+      1.114/1.125, pero el temblor de los landmarks infla el recorrido y con ruido de 2 % del ancho
+      de imagen baja a 1.053/1.125.
+    metodo="centroide" (v7): recorrido del centroide de los 21 puntos de la mano en los fotogramas
+      con detección. Promediar 21 puntos cancela el temblor: 1.115/1.125 en limpio y >= 1.111/1.125
+      con ruido, temblor, variaciones anatómicas y rotación de cámara.
     """
+    if metodo not in CANON_METODOS:
+        raise ValueError(f"metodo de canonicalización desconocido: {metodo}")
+
     def score(h, sl):
         m = mask[:, h] > 0
         if not m.any():
             return -np.inf
         hand = P[:, sl, :2]
-        path = np.sum(np.linalg.norm(np.diff(hand[:, 0], axis=0), axis=1) * (m[1:] & m[:-1]))
+        if metodo == "centroide":
+            c = hand[m].mean(1)
+            path = np.sum(np.linalg.norm(np.diff(c, axis=0), axis=1))
+        else:
+            path = np.sum(np.linalg.norm(np.diff(hand[:, 0], axis=0), axis=1) * (m[1:] & m[:-1]))
         height = -hand[m, :, 1].mean()
         return 2 * m.mean() + path + 2 * height
     return score(0, slice(O_LH, O_RH)) > score(1, slice(O_RH, K))
@@ -179,10 +221,19 @@ def mirror(P: np.ndarray, mask: np.ndarray):
     return Q, mask[:, ::-1].copy()
 
 
-def load_all(samples: list[Sample], canonicalize: bool = True):
+def canon_of(cfg_or_members) -> str:
+    """Método de canonicalización de una configuración o de un members.json (por defecto el de v6)."""
+    if isinstance(cfg_or_members, list):
+        ms = {m.get("cfg", {}).get("canon", "muneca") for m in cfg_or_members}
+        assert len(ms) == 1, f"miembros con distinta canonicalización: {ms}"
+        return ms.pop()
+    return (cfg_or_members or {}).get("canon", "muneca")
+
+
+def load_all(samples: list[Sample], canonicalize: bool = True, metodo: str = "muneca"):
     Ps, Ms, mir = [], [], []
     for s in samples:
-        P, M, m = preprocess(np.load(s.path, allow_pickle=False), canonicalize)
+        P, M, m = preprocess(np.load(s.path, allow_pickle=False), canonicalize, metodo)
         Ps.append(P); Ms.append(M); mir.append(m)
     return Ps, Ms, np.array(mir)
 

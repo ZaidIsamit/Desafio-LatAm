@@ -15,6 +15,7 @@ __pycache__/
 
 # Logs y artefactos temporales
 *.log
+logs/
 experiments/hard/*.txt
 !experiments/results/*_oof.npy
 outputs/test_probs.npy
@@ -24,3 +25,10 @@ outputs/test_probs.npy
 outputs/v*/models/*.pkl
 experiments/analysis/folds/
 REPORTE_TECNICO.html
+
+# Zips del dataset tal como los entrega la organización
+data set/
+experiments/robustez/*.pt
+
+# Documentos de la organización (no redistribuir)
+Manual_Usuario_Servidor_Cronos.pdf

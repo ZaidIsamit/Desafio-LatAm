@@ -6,7 +6,7 @@ AN = Path("experiments") / "analysis"
 if RUN_ANALYSIS:
     fit_fold_models(Ps, Ms, y, signers, MEMBERS, AN / "folds")
     imp = phonological_importance(Ps, Ms, y, signers, AN / "folds")
-    rob = robustness(S, y, signers, AN / "folds")
+    rob = robustness(S, y, signers, AN / "folds", metodo=CANON)
     (AN / "phonological_importance.json").write_text(json.dumps(imp, indent=1, ensure_ascii=False), encoding="utf-8")
     (AN / "robustness.json").write_text(json.dumps(rob, indent=1))
 imp = json.loads((AN / "phonological_importance.json").read_text(encoding="utf-8"))

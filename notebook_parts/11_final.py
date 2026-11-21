@@ -12,5 +12,5 @@ TEMPLATE = TEST_DIR / "submission_template.csv"
 test_probs, test_mirrored = predict_test(TEST_DIR, TEMPLATE, MODELS)
 np.save(OUT / "test_probs.npy", test_probs)
 write_submission(TEST_DIR, TEMPLATE, test_probs, OUT / "submission.csv")
-print(f"Listo en {time.time() - t0:.0f}s ->", (OUT / "submission.csv").resolve())
+print(f"Listo en {time.time() - t0:.0f}s ->", (OUT / "submission.csv").as_posix())
 print(pd.read_csv(OUT / "submission.csv").head())

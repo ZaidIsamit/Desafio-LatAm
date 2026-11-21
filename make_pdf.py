@@ -27,20 +27,23 @@ def inline(m):
     return f'src="data:image/png;base64,{data}"'
 
 
+html = re.sub(r"<p>\s*<img[^>]*>\s*</p>", "", html)  # formato formal: sin figuras
 html = re.sub(r'src="(figures/[^"]+)"', inline, html)
+# Formato formal: todo en negro, sin color ni adornos, texto justificado y títulos centrados.
 css = """
-@page { size: A4; margin: 16mm 15mm; }
-body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10.2pt; line-height: 1.45; color: #1b1b1a; }
-h1 { font-size: 19pt; color: #0d366b; margin: 0 0 6px; border-bottom: 3px solid #2a78d6; padding-bottom: 6px; }
-h2 { font-size: 13pt; color: #184f95; margin: 18px 0 6px; break-after: avoid; }
-p, li { margin: 4px 0; }
-table { border-collapse: collapse; margin: 8px 0; width: 100%; font-size: 9.2pt; break-inside: avoid; }
-th { background: #eaf2fd; color: #0d366b; text-align: left; }
-th, td { border: 1px solid #d9d8d3; padding: 4px 7px; }
-tr:nth-child(even) td { background: #fafaf8; }
-img { max-width: 88%; display: block; margin: 8px auto; break-inside: avoid; }
-code { background: #f1f0ec; padding: 0 3px; border-radius: 3px; font-size: 9pt; }
-strong { color: #0b0b0b; }
+@page { size: A4; margin: 25mm 25mm; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000; background: #fff; }
+h1 { font-size: 15pt; font-weight: bold; text-align: center; margin: 0 0 4px; }
+h2 { font-size: 12.5pt; font-weight: bold; text-align: center; margin: 20px 0 8px; break-after: avoid; }
+h3 { font-size: 12pt; font-weight: bold; text-align: center; margin: 14px 0 6px; break-after: avoid; }
+p { margin: 0 0 9px; text-align: justify; text-indent: 0; }
+p.centro { text-align: center; }
+table { border-collapse: collapse; margin: 10px auto 12px; font-size: 11pt; break-inside: avoid; }
+th, td { border: 1px solid #000; padding: 3px 8px; color: #000; background: #fff; text-align: left; font-weight: normal; }
+th { font-weight: bold; }
+code { font-family: 'Courier New', monospace; font-size: 10.5pt; color: #000; background: none; }
+strong, em { color: #000; }
+a { color: #000; text-decoration: none; }
 """
 doc = f'<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Reporte técnico LSC5</title><style>{css}</style></head><body>{html}</body></html>'
 out_html = ROOT / "REPORTE_TECNICO.html"

@@ -4,10 +4,10 @@
  "tree_params": 0,
  "total_params": 99430,
  "tree_nodes": 0,
- "latency_ms_batch1_cpu_1thread": 11.773485000012442,
+ "latency_ms_batch1_cpu_1thread": 11.788669000015943,
  "members": [
   {
-   "model": "gru_noface_s0",
+   "model": "gru_noface_v7_s0",
    "flops": 8191920,
    "params": 99430
   }

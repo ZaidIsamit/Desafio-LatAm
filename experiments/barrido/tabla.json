@@ -1,0 +1,762 @@
+{
+ "regla": ", fijada ANTES de ver los resultados:\n  1. Para variantes de 1 semilla se usa la accuracy MEDIA sobre semillas (lo esperable con una semilla\n     cualquiera), no la mejor; para ensambles de N, la media sobre las combinaciones de N semillas.\n  2. Gana la mayor accuracy media. Entre las que quedan a <= 0,10 puntos de la mejor (~2 errores de\n     2.250, ruido), gana la de menos GFLOPs y luego la de menos parámetros.\n  3. La elegida se confirma con LOSO (validate_cronos.py --variante X) antes de entregarla.",
+ "filas": [
+  {
+   "variante": "v6_ens3",
+   "fuente": "noface_v6",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9991111111111112,
+   "acc_peor": 0.9991111111111112,
+   "acc_mejor": 0.9991111111111112,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 1.999999999999863,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "suave_ens3",
+   "fuente": "noface_suave",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9991111111111112,
+   "acc_peor": 0.9991111111111112,
+   "acc_mejor": 0.9991111111111112,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 1.999999999999863,
+   "gflops": 0.02531016,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido2_ens3",
+   "fuente": "noface_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9986666666666667,
+   "acc_peor": 0.9986666666666667,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 2.999999999999919,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "suave_ruido2_ens3",
+   "fuente": "noface_suave_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9986666666666667,
+   "acc_peor": 0.9986666666666667,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 2.999999999999919,
+   "gflops": 0.02531016,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "v7_ens3",
+   "fuente": "noface_v7",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9986666666666667,
+   "acc_peor": 0.9986666666666667,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 2.999999999999919,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "v7s_ens3",
+   "fuente": "noface_v7s",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9986666666666667,
+   "acc_peor": 0.9986666666666667,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9986666666666667,
+   "errores_medios": 2.999999999999919,
+   "gflops": 0.02531016,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido2_ens2",
+   "fuente": "noface_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9985185185185186,
+   "acc_peor": 0.9982222222222222,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9973333333333333,
+   "errores_medios": 3.3333333333332718,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "suave_ruido2_ens2",
+   "fuente": "noface_suave_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9985185185185186,
+   "acc_peor": 0.9982222222222222,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9973333333333333,
+   "errores_medios": 3.3333333333332718,
+   "gflops": 0.01701624,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido3_ens2",
+   "fuente": "noface_ruido3",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9983703703703704,
+   "acc_peor": 0.9982222222222222,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9973333333333333,
+   "errores_medios": 3.666666666666624,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido3_ens3",
+   "fuente": "noface_ruido3",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9982222222222222,
+   "acc_peor": 0.9982222222222222,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.9973333333333333,
+   "errores_medios": 3.999999999999976,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "suave_ens2",
+   "fuente": "noface_suave",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9982222222222222,
+   "acc_peor": 0.9977777777777778,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.996,
+   "errores_medios": 3.9999999999999756,
+   "gflops": 0.01701624,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "v6_ens2",
+   "fuente": "noface_v6",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9982222222222221,
+   "acc_peor": 0.9982222222222221,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.9973333333333333,
+   "errores_medios": 4.0000000000000595,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": true
+  },
+  {
+   "variante": "v7s_ens2",
+   "fuente": "noface_v7s",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9977777777777778,
+   "acc_peor": 0.9968888888888889,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.9933333333333333,
+   "errores_medios": 4.999999999999949,
+   "gflops": 0.01701624,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "v7sd_ens3",
+   "fuente": "noface_v7sd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9977777777777778,
+   "acc_peor": 0.9977777777777778,
+   "acc_mejor": 0.9977777777777778,
+   "peor_firmante": 0.9946666666666667,
+   "errores_medios": 5.000000000000032,
+   "gflops": 0.02531016,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "v7_ens2",
+   "fuente": "noface_v7",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9974814814814815,
+   "acc_peor": 0.9964444444444446,
+   "acc_mejor": 0.9982222222222221,
+   "peor_firmante": 0.992,
+   "errores_medios": 5.666666666666653,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "v6",
+   "fuente": "noface_v6",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9973333333333333,
+   "acc_peor": 0.996,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.992,
+   "errores_medios": 6.000000000000004,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "suave_ruido2",
+   "fuente": "noface_suave_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9973333333333333,
+   "acc_peor": 0.996,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.992,
+   "errores_medios": 6.000000000000004,
+   "gflops": 0.00872232,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "v7d_ens3",
+   "fuente": "noface_v7d",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9968888888888889,
+   "acc_peor": 0.9968888888888889,
+   "acc_mejor": 0.9968888888888889,
+   "peor_firmante": 0.992,
+   "errores_medios": 6.999999999999895,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "suave",
+   "fuente": "noface_suave",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9967407407407407,
+   "acc_peor": 0.9946666666666667,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9893333333333333,
+   "errores_medios": 7.3333333333333295,
+   "gflops": 0.00872232,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "v7",
+   "fuente": "noface_v7",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9965925925925926,
+   "acc_peor": 0.9946666666666667,
+   "acc_mejor": 0.9977777777777778,
+   "peor_firmante": 0.988,
+   "errores_medios": 7.666666666666682,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "c32_ens3",
+   "fuente": "noface_c32",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9964444444444444,
+   "acc_peor": 0.9964444444444444,
+   "acc_mejor": 0.9964444444444444,
+   "peor_firmante": 0.992,
+   "errores_medios": 8.0000000000002,
+   "gflops": 0.01169856,
+   "parametros": 130194,
+   "recomendada": false
+  },
+  {
+   "variante": "c32_ens2",
+   "fuente": "noface_c32",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9962962962962963,
+   "acc_peor": 0.9951111111111111,
+   "acc_mejor": 0.9982222222222221,
+   "peor_firmante": 0.9893333333333333,
+   "errores_medios": 8.333333333333387,
+   "gflops": 0.00794184,
+   "parametros": 86796,
+   "recomendada": false
+  },
+  {
+   "variante": "c32kd_ens2",
+   "fuente": "noface_c32kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9961481481481481,
+   "acc_peor": 0.9951111111111111,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.9946666666666667,
+   "errores_medios": 8.666666666666655,
+   "gflops": 0.00794184,
+   "parametros": 86796,
+   "recomendada": false
+  },
+  {
+   "variante": "v7s",
+   "fuente": "noface_v7s",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9961481481481481,
+   "acc_peor": 0.9933333333333333,
+   "acc_mejor": 0.9991111111111111,
+   "peor_firmante": 0.9853333333333333,
+   "errores_medios": 8.666666666666739,
+   "gflops": 0.00872232,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "v7sd_ens2",
+   "fuente": "noface_v7sd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9961481481481481,
+   "acc_peor": 0.9933333333333333,
+   "acc_mejor": 0.9977777777777778,
+   "peor_firmante": 0.984,
+   "errores_medios": 8.666666666666739,
+   "gflops": 0.01701624,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "kd_ens3",
+   "fuente": "noface_kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.996,
+   "acc_peor": 0.996,
+   "acc_mejor": 0.996,
+   "peor_firmante": 0.9933333333333333,
+   "errores_medios": 9.000000000000007,
+   "gflops": 0.02500416,
+   "parametros": 298290,
+   "recomendada": false
+  },
+  {
+   "variante": "c32kd_ens3",
+   "fuente": "noface_c32kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.996,
+   "acc_peor": 0.996,
+   "acc_mejor": 0.996,
+   "peor_firmante": 0.9946666666666667,
+   "errores_medios": 9.000000000000007,
+   "gflops": 0.01169856,
+   "parametros": 130194,
+   "recomendada": false
+  },
+  {
+   "variante": "kd_ens2",
+   "fuente": "noface_kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9958518518518518,
+   "acc_peor": 0.9937777777777778,
+   "acc_mejor": 0.9973333333333333,
+   "peor_firmante": 0.9906666666666667,
+   "errores_medios": 9.333333333333444,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "v7d_ens2",
+   "fuente": "noface_v7d",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9957037037037039,
+   "acc_peor": 0.9928888888888889,
+   "acc_mejor": 0.9977777777777779,
+   "peor_firmante": 0.9826666666666667,
+   "errores_medios": 9.666666666666464,
+   "gflops": 0.01681224,
+   "parametros": 198860,
+   "recomendada": false
+  },
+  {
+   "variante": "c48_ens3",
+   "fuente": "noface_c48",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9955555555555556,
+   "acc_peor": 0.9955555555555556,
+   "acc_mejor": 0.9955555555555556,
+   "peor_firmante": 0.9933333333333333,
+   "errores_medios": 9.999999999999815,
+   "gflops": 0.01508736,
+   "parametros": 173298,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido2",
+   "fuente": "noface_ruido2",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9955555555555556,
+   "acc_peor": 0.9911111111111112,
+   "acc_mejor": 0.9986666666666667,
+   "peor_firmante": 0.9773333333333334,
+   "errores_medios": 9.999999999999899,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "c32",
+   "fuente": "noface_c32",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9951111111111112,
+   "acc_peor": 0.9915555555555556,
+   "acc_mejor": 0.9982222222222222,
+   "peor_firmante": 0.9866666666666667,
+   "errores_medios": 10.999999999999872,
+   "gflops": 0.00418512,
+   "parametros": 43398,
+   "recomendada": false
+  },
+  {
+   "variante": "ruido3",
+   "fuente": "noface_ruido3",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9951111111111111,
+   "acc_peor": 0.991111111111111,
+   "acc_mejor": 0.9977777777777778,
+   "peor_firmante": 0.976,
+   "errores_medios": 11.00000000000012,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "v7sd",
+   "fuente": "noface_v7sd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9943703703703703,
+   "acc_peor": 0.9928888888888889,
+   "acc_mejor": 0.9964444444444444,
+   "peor_firmante": 0.9826666666666667,
+   "errores_medios": 12.666666666666634,
+   "gflops": 0.00872232,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "kd",
+   "fuente": "noface_kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.993925925925926,
+   "acc_peor": 0.992,
+   "acc_mejor": 0.9951111111111111,
+   "peor_firmante": 0.9853333333333333,
+   "errores_medios": 13.666666666666687,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "c48_ens2",
+   "fuente": "noface_c48",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9934814814814815,
+   "acc_peor": 0.991111111111111,
+   "acc_mejor": 0.9964444444444446,
+   "peor_firmante": 0.9813333333333333,
+   "errores_medios": 14.666666666666577,
+   "gflops": 0.01020104,
+   "parametros": 115532,
+   "recomendada": false
+  },
+  {
+   "variante": "c32kd",
+   "fuente": "noface_c32kd",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9934814814814814,
+   "acc_peor": 0.9862222222222222,
+   "acc_mejor": 0.9973333333333333,
+   "peor_firmante": 0.98,
+   "errores_medios": 14.666666666666663,
+   "gflops": 0.00418512,
+   "parametros": 43398,
+   "recomendada": false
+  },
+  {
+   "variante": "v7d",
+   "fuente": "noface_v7d",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9934814814814814,
+   "acc_peor": 0.9911111111111112,
+   "acc_mejor": 0.9968888888888889,
+   "peor_firmante": 0.9773333333333334,
+   "errores_medios": 14.666666666666663,
+   "gflops": 0.00862032,
+   "parametros": 99430,
+   "recomendada": false
+  },
+  {
+   "variante": "ang_ens3",
+   "fuente": "noface_ang",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 1,
+   "acc_media": 0.9928888888888889,
+   "acc_peor": 0.9928888888888889,
+   "acc_mejor": 0.9928888888888889,
+   "peor_firmante": 0.9853333333333333,
+   "errores_medios": 15.999999999999904,
+   "gflops": 0.02613936,
+   "parametros": 310962,
+   "recomendada": false
+  },
+  {
+   "variante": "ang_ens2",
+   "fuente": "noface_ang",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9922962962962963,
+   "acc_peor": 0.991111111111111,
+   "acc_mejor": 0.9942222222222222,
+   "peor_firmante": 0.984,
+   "errores_medios": 17.33333333333331,
+   "gflops": 0.01756904,
+   "parametros": 207308,
+   "recomendada": false
+  },
+  {
+   "variante": "ang",
+   "fuente": "noface_ang",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9914074074074074,
+   "acc_peor": 0.9884444444444443,
+   "acc_mejor": 0.9933333333333333,
+   "peor_firmante": 0.984,
+   "errores_medios": 19.33333333333351,
+   "gflops": 0.00899872,
+   "parametros": 103654,
+   "recomendada": false
+  },
+  {
+   "variante": "c48",
+   "fuente": "noface_c48",
+   "semillas_disponibles": [
+    0,
+    1,
+    2
+   ],
+   "combinaciones": 3,
+   "acc_media": 0.9902222222222222,
+   "acc_peor": 0.988,
+   "acc_mejor": 0.9928888888888889,
+   "peor_firmante": 0.976,
+   "errores_medios": 21.99999999999999,
+   "gflops": 0.00531472,
+   "parametros": 57766,
+   "recomendada": false
+  }
+ ],
+ "recomendada": "v6_ens2"
+}

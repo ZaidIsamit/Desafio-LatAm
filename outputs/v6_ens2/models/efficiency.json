@@ -1,0 +1,20 @@
+{
+ "gflops_per_sample": 0.01681224,
+ "nn_params": 198860,
+ "tree_params": 0,
+ "total_params": 198860,
+ "tree_nodes": 0,
+ "latency_ms_batch1_cpu_1thread": 30.359871000000567,
+ "members": [
+  {
+   "model": "gru_noface_s0",
+   "flops": 8191920,
+   "params": 99430
+  },
+  {
+   "model": "gru_noface_s1",
+   "flops": 8191920,
+   "params": 99430
+  }
+ ]
+}

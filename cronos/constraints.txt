@@ -1,0 +1,7 @@
+# Versiones del entorno de Cronos (manual v1.1, sección 3.2). Se usan como restricción al instalar
+# codecarbon para que pip NO actualice numpy/torch/pandas/scikit-learn del servidor.
+numpy==1.26.4
+pandas==2.2.3
+scikit-learn==1.5.2
+torch==2.4.1
+matplotlib==3.9.2

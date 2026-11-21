@@ -4,6 +4,7 @@ from __future__ import annotations
 import torch
 import torch.nn as nn
 
+from .data import K, O_LH, O_RH
 from .features import frame_features
 
 
@@ -25,13 +26,35 @@ class Standardize(nn.Module):
         return ((x - self.mean) / self.std).clamp(-8, 8)
 
 
+def smooth_time(P: torch.Tensor, M: torch.Tensor, passes: int = 1) -> torch.Tensor:
+    """Suavizado temporal [1, 2, 1] de los puntos (B, T, K, 3), sin mezclar fotogramas sin mano.
+
+    Reduce el temblor (jitter) de MediaPipe sin parámetros entrenables; es parte del modelo, así que
+    se aplica igual en entrenamiento, validación e inferencia.
+    """
+    w = torch.ones(P.shape[:3], dtype=P.dtype, device=P.device)
+    w[:, :, O_LH:O_RH] = M[:, :, :1]
+    w[:, :, O_RH:K] = M[:, :, 1:2]
+    for _ in range(passes):
+        pw = P * w[..., None]
+        pad = lambda z: torch.cat([z[:, :1], z, z[:, -1:]], 1)  # noqa: E731
+        a, ww = pad(pw), pad(w)
+        num = a[:, :-2] + 2 * a[:, 1:-1] + a[:, 2:]
+        den = ww[:, :-2] + 2 * ww[:, 1:-1] + ww[:, 2:]
+        P = torch.where((w > 0)[..., None], num / den.clamp_min(1e-6)[..., None], P)
+    return P
+
+
 class Base(nn.Module):
-    def __init__(self, n_in: int, groups=None):
+    def __init__(self, n_in: int, groups=None, smooth: int = 0):
         super().__init__()
         self.groups = groups
+        self.smooth = int(smooth or 0)
         self.norm = Standardize(n_in)
 
     def features(self, P, M):
+        if self.smooth:
+            P = smooth_time(P, M, self.smooth)
         return self.norm(frame_features(P, M, self.groups))
 
     def forward(self, P, M):
@@ -40,8 +63,8 @@ class Base(nn.Module):
 
 class GRUNet(Base):
     def __init__(self, n_in: int, n_cls: int = 5, d: int = 192, h: int = 128, p: float = 0.3, groups=None,
-                 layers: int = 2, bidir: bool = True):
-        super().__init__(n_in, groups)
+                 layers: int = 2, bidir: bool = True, smooth: int = 0):
+        super().__init__(n_in, groups, smooth)
         k = 2 if bidir else 1
         self.inp = nn.Sequential(nn.Dropout(0.1), nn.Linear(n_in, d), nn.LayerNorm(d), nn.GELU(), nn.Dropout(p))
         self.rnn = nn.GRU(d, h, num_layers=layers, batch_first=True, bidirectional=bidir,

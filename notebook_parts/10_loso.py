@@ -1,15 +1,17 @@
 from sklearn.metrics import confusion_matrix
 
-# --- Modelo final (versión 6): UNA BiGRU de 1 capa sin features del rostro ------------------
+# --- Modelo final (versión 7): UNA BiGRU de 1 capa sin features del rostro ------------------
+# Idéntica a la v6; solo cambia la canonicalización de la mano dominante (centroide de la mano).
 GHOST = dict(epochs=40, p=0.4, p_mirror_bi=0.5, p_ghost=0.3, d=96)
 NO_FACE = ["pose", "lh_pos", "lh_shape", "rh_pos", "rh_shape", "lh_dist", "rh_dist", "vel"]
 MEMBERS = [
-    dict(name="gru_noface", kind="nn",
-         cfg=dict(arch="gru", h=64, layers=1, mixup=0.4, warp=0.3, strength=1.5, groups=NO_FACE, **GHOST),
+    dict(name="gru_noface_v7", kind="nn",
+         cfg=dict(arch="gru", h=64, layers=1, mixup=0.4, warp=0.3, strength=1.5, groups=NO_FACE, **GHOST,
+                  canon=CANON),
          seeds=[0], weight=1.0),
 ]
 # experimento LOSO guardado que corresponde exactamente al modelo final
-OOF_FILES = {"gru_noface": "gru_l1_noface_s0"}
+OOF_FILES = {"gru_noface_v7": "gru_v7_s0"}
 
 # --- Bitácora de experimentos LOSO ----------------------------------------------------
 if RESULTS.exists():
@@ -44,7 +46,7 @@ def member_oof(mem):
 oofs = {m["name"]: member_oof(m) for m in MEMBERS}
 ens = sum(m["weight"] * oofs[m["name"]] for m in MEMBERS) / sum(m["weight"] for m in MEMBERS)
 print("\nLOSO (entrena con 2 firmantes, valida con el tercero):")
-for name, p in {**oofs, "MODELO v6": ens}.items():
+for name, p in {**oofs, "MODELO v7": ens}.items():
     accs = [(p.argmax(1) == y)[signers == s].mean() for s in ("M02", "M03", "M04")]
     print(f"  {name:14s} M02 {accs[0]:.4f}  M03 {accs[1]:.4f}  M04 {accs[2]:.4f}  | media {np.mean(accs):.4f}  "
           f"macro-F1 {f1_score(y, p.argmax(1), average='macro'):.4f}")

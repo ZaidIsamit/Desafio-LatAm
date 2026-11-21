@@ -1,0 +1,72 @@
+{
+ "variante": "v7",
+ "miembros": [
+  {
+   "name": "gru_noface_v7",
+   "kind": "nn",
+   "cfg": {
+    "arch": "gru",
+    "h": 64,
+    "layers": 1,
+    "mixup": 0.4,
+    "warp": 0.3,
+    "strength": 1.5,
+    "groups": [
+     "pose",
+     "lh_pos",
+     "lh_shape",
+     "rh_pos",
+     "rh_shape",
+     "lh_dist",
+     "rh_dist",
+     "vel"
+    ],
+    "epochs": 40,
+    "p": 0.4,
+    "p_mirror_bi": 0.5,
+    "p_ghost": 0.3,
+    "d": 96,
+    "canon": "centroide"
+   },
+   "seeds": [
+    0
+   ],
+   "weight": 1.0
+  }
+ ],
+ "energia": {
+  "project": "LSC5-models",
+  "country": "COL",
+  "energy_kwh": 0.0014817884747225726,
+  "emissions_kg": 0.0003845404088637296,
+  "duration_s": 77.28613996505737,
+  "tracking_mode": "process",
+  "host": "Zaid-R7",
+  "python": "3.10.22",
+  "torch": "2.4.1+cpu",
+  "numpy": "1.26.4",
+  "threads": 8,
+  "cpu": "AMD64 Family 23 Model 113 Stepping 0, AuthenticAMD",
+  "slurm_job_id": null,
+  "slurm_cpus": null,
+  "cpu_seconds": 582.359375,
+  "cpu_model": "AMD Ryzen 7 3700X 8-Core Processor",
+  "gpu_model": ""
+ },
+ "eficiencia": {
+  "gflops_per_sample": 0.00862032,
+  "nn_params": 99430,
+  "tree_params": 0,
+  "total_params": 99430,
+  "tree_nodes": 0,
+  "latency_ms_batch1_cpu_1thread": 11.788669000015943
+ },
+ "tiempo_total_s": 78.86356115341187,
+ "test_reflejadas": 0,
+ "concordancia": {
+  "referencia": "outputs\\v6\\submission.csv",
+  "iguales": 375,
+  "total": 375,
+  "distintos": []
+ }
+}

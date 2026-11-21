@@ -15,7 +15,7 @@ import numpy as np
 import torch
 import torch.nn as nn
 
-from .data import load_all, preprocess
+from .data import canon_of, load_all, preprocess
 from .ensemble import predict_members
 from .tabular import summarize
 from .train import DEFAULT, build
@@ -35,6 +35,7 @@ def gru_flops(model: nn.Module, T: int) -> int:
     head = model.head[1]
     f += 2 * head.in_features * head.out_features
     f += 3 * inp_lin.in_features * T  # estandarización
+    f += 10 * 85 * 3 * T * getattr(model, "smooth", 0)  # suavizado temporal (si lo hay)
     return f
 
 
@@ -104,7 +105,8 @@ def efficiency_report(models_dir: Path, samples, n_latency: int = 100) -> dict:
     Latencia: tiempo por muestra con batch 1 desde el .npy crudo (carga, preprocesamiento,
     features e inferencia de todos los miembros), en CPU con 1 hilo.
     """
-    Ps, Ms, _ = load_all(samples)
+    metodo = canon_of(json.loads((models_dir / "members.json").read_text()))
+    Ps, Ms, _ = load_all(samples, metodo=metodo)
     rep = measure(models_dir, Ps, Ms)
     nn_params_total = rep["total_params"]
     # parámetros de los árboles: umbral + índice de feature por nodo interno, 5 probabilidades por hoja
@@ -121,7 +123,7 @@ def efficiency_report(models_dir: Path, samples, n_latency: int = 100) -> dict:
     torch.set_num_threads(1)
     t0 = time.perf_counter()
     for s in samples[:n_latency]:
-        P, M, _ = preprocess(np.load(s.path, allow_pickle=False))
+        P, M, _ = preprocess(np.load(s.path, allow_pickle=False), metodo=metodo)
         predict_members([P], [M], models_dir)
     lat = 1000 * (time.perf_counter() - t0) / min(n_latency, len(samples))
     return dict(gflops_per_sample=rep["gflops"], nn_params=nn_params_total, tree_params=tree_params,

@@ -1,0 +1,8 @@
+{
+ "project": "LSC5-models",
+ "energy_kwh": 0.002361941338611001,
+ "emissions_kg": 0.0006129497587242796,
+ "duration_s": 103.52257466316223,
+ "cpu_model": "AMD Ryzen 7 3700X 8-Core Processor",
+ "gpu_model": ""
+}

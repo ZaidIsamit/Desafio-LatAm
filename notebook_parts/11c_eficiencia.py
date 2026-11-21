@@ -9,5 +9,12 @@ print(f"Latencia por muestra (CPU, 1 hilo, desde el .npy): {eff['latency_ms_batc
 energy_file = MODELS / "energy.json"
 if energy_file.exists():
     en = json.loads(energy_file.read_text())
-    print(f"Energía de entrenamiento (CodeCarbon): {en['energy_kwh']:.5f} kWh · {1000 * en['emissions_kg']:.2f} g CO2eq · "
-          f"{en['duration_s']:.0f} s · CPU {en.get('cpu_model')} {('· GPU ' + en['gpu_model']) if en.get('gpu_model') else ''}")
+    where = f"{en['duration_s']:.0f} s · CPU {en.get('cpu_model') or en.get('cpu')} · {en.get('threads', '?')} hilos · host {en.get('host', '?')}"
+    if en.get("energy_kwh") is not None:
+        print(f"Energía de entrenamiento (CodeCarbon, modo {en.get('tracking_mode') or 'machine'}): "
+              f"{en['energy_kwh']:.5f} kWh · {1000 * en['emissions_kg']:.2f} g CO2eq · {where}")
+    elif en.get("energy_kwh_estimado") is not None:
+        print(f"Energía de entrenamiento ESTIMADA (sin CodeCarbon): {en['energy_kwh_estimado']:.5f} kWh "
+              f"[{en['estimacion']}] · {where}")
+    else:
+        print(f"Energía no medida (CodeCarbon no disponible) · {where}")
