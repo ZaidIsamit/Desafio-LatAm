@@ -1,9 +1,14 @@
 # Análisis con modelos LOSO del modelo final (sólo datos de entrenamiento).
-# Con RUN_ANALYSIS=False se muestran los resultados guardados por pruebas/experimentos/run_analysis.py.
+# Con RUN_ANALYSIS=False se muestran los resultados guardados por pruebas/experimentos/run_analysis.py;
+# si no existen (por ejemplo, el notebook se ejecuta fuera del repositorio), se calculan (~4 min en CPU).
 from IPython.display import Image, display as _show
 RUN_ANALYSIS = False
 AN = Path("pruebas") / "experimentos" / "analysis"
-if RUN_ANALYSIS:
+_faltan = not ((AN / "phonological_importance.json").exists() and (AN / "robustness.json").exists())
+if _faltan and not RUN_ANALYSIS:
+    print("No se encontraron los resultados guardados del análisis: se calculan ahora (~4 min en CPU).")
+if RUN_ANALYSIS or _faltan:
+    AN.mkdir(parents=True, exist_ok=True)
     fit_fold_models(Ps, Ms, y, signers, MEMBERS, AN / "folds")
     imp = phonological_importance(Ps, Ms, y, signers, AN / "folds")
     rob = robustness(S, y, signers, AN / "folds", metodo=CANON)

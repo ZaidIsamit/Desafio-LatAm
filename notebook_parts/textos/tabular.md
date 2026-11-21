@@ -1,0 +1,5 @@
+## 6. Modelos tabulares de referencia
+
+Esta sección contiene modelos clásicos que trabajan sobre un resumen estadístico de cada video, en lugar de la secuencia completa. El resumen se obtiene calculando, para cada variable, estadísticos temporales como la media, la desviación estándar, los valores extremos y promedios por tramos. Sobre ese vector se entrenan modelos como ExtraTrees, bosques aleatorios o regresión logística.
+
+Estos modelos cumplieron dos funciones durante el desarrollo. Por una parte, sirvieron como línea base: un ExtraTrees con canonicalización alcanza un 98,0 % en la validación que deja fuera a un participante, lo que permitió dimensionar el aporte de la red neuronal. Por otra parte, entre las versiones 2 y 5 el modelo final fue un ensamble que combinaba la red recurrente con un ExtraTrees, porque ambos se equivocaban en muestras distintas. A partir de la versión 6, al eliminar las variables del rostro, la red por sí sola superó a todos los ensambles y estos modelos dejaron de formar parte de la solución. El código se conserva para que los resultados de la bitácora de experimentos puedan reproducirse.

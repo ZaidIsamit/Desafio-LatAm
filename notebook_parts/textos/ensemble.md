@@ -1,0 +1,7 @@
+## 8. Entrenamiento del modelo final, medición de energía e inferencia
+
+Esta sección reúne las funciones que entrenan el modelo definitivo con todos los datos de entrenamiento, guardan sus pesos, miden la energía consumida y generan las predicciones sobre el conjunto de evaluación. Aunque el código conserva el nombre de ensamble por razones históricas, el modelo final está compuesto por una sola red. Junto con los pesos se guarda un archivo de descripción con la configuración completa del modelo, incluido el método de canonicalización de la mano dominante. Esto garantiza que el entrenamiento, la validación y la inferencia apliquen siempre exactamente la misma transformación a los datos.
+
+La energía del entrenamiento se mide con la herramienta CodeCarbon en modo sin conexión, con Colombia como país de referencia para estimar las emisiones. En el servidor Cronos, que comparten varios grupos, la medición se configura en modo de proceso, de forma que contabiliza únicamente el consumo del proceso de entrenamiento y no el de los trabajos de otros grupos que se ejecutan al mismo tiempo. Además, se registra el tiempo de CPU, el procesador, el número de hilos y el identificador del trabajo, para que cada medición quede documentada.
+
+Por último, la función de escritura del archivo de entrega genera las predicciones en el orden de la plantilla oficial y las valida antes de terminar. Comprueba que el encabezado sea el correcto, que no existan identificadores repetidos ni faltantes y que todas las etiquetas pertenezcan al conjunto de señas válidas.

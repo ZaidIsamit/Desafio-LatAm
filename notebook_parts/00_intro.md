@@ -1,41 +1,21 @@
-# Reconocimiento de señas aisladas LSC5: solución reproducible y eficiente
+# Reconocimiento de señas aisladas de la Lengua de Señas Colombiana (LSC5)
 
-**Tarea:** clasificar 5 señas de la Lengua de Señas Colombiana (Café, Aromática, Hola, Qué necesitas, Con gusto) en videos de un firmante **no visto** en entrenamiento.
-**Entrada utilizada:** landmarks de MediaPipe Holistic (`.npy`, 1.662 valores por fotograma) entregados por la organización.
-**Modelo final (v7):** **una sola red BiGRU de una capa con atención**, 100 % deep learning. Analiza la secuencia de 370 features por fotograma de **manos y brazos**; no usa el rostro. La mano dominante se decide con el recorrido del **centroide** de cada mano, robusto al temblor de los landmarks.
+Zaid Ignacio Isamit Alvial, Universidad Andrés Bello. LatAm AI Challenge, noviembre de 2026.
 
-| | Valor |
-|---|---|
-| Validación LOSO (entrena con 2 firmantes, valida con 1) | **100 %** accuracy (0 errores en 1.125) |
-| Validación por sesión (protocolo del manual de Cronos) | **100 %** (0 errores en 250) |
-| Validación exigente (entrena con 1 firmante, valida con 2) | **99,66 %** de media sobre 3 semillas |
-| Robustez media ante 19 perturbaciones anatómicas y de detección | **99,26 %** (v6: 98,80 %) |
-| GFLOPs por muestra (batch 1, con preprocesamiento) | **0,0086** |
-| Parámetros | **99.430** |
-| Latencia por muestra (CPU, 1 hilo) | ~12 ms |
-| Energía de entrenamiento, referencia en un Ryzen 7 3700X (CodeCarbon) | 0,0015 kWh · 0,38 g CO₂eq · 77 s |
+## Introducción
 
-*Cada error en LOSO vale 0,27 %. Ningún resultado de validación garantiza un % concreto en test: el firmante de test es otra persona.*
+El presente cuaderno documenta, de manera reproducible y en el orden en que se ejecuta, la solución desarrollada para el desafío de reconocimiento de señas aisladas de la Lengua de Señas Colombiana. La tarea consiste en clasificar cada video en una de cinco señas: Café, Aromática, Hola, Qué necesitas y Con gusto. El conjunto de entrenamiento contiene grabaciones de tres personas, identificadas como M02, M03 y M04, mientras que el conjunto de evaluación corresponde a una cuarta persona que no aparece en el entrenamiento. Esta condición define el problema de fondo: no basta con que el modelo reconozca bien las señas de las personas que ya conoce, sino que debe generalizar a alguien nuevo, con otro cuerpo, otro ritmo y otra forma de ejecutar las señas.
 
-### Ideas clave
-1. **Normalización al cuerpo**: origen en el punto medio de los hombros y escala = ancho de hombros, por muestra.
-2. **Canonicalización de la mano dominante**: M02 firma con la mano izquierda y M03/M04 con la derecha. Cada muestra se refleja de forma determinista para que la mano dominante quede siempre en el mismo lado. Sin esto, validar en M02 cae a ~22–36 %.
-3. **Aumentación "mano fantasma"**: elimina el atajo "hay una segunda mano ⇒ seña bimanual" (GRU: 95,8 % → 99,9 % LOSO).
-4. **Aumentación fuerte + mixup + deformación temporal**, para generalizar entre personas.
-5. **El rostro identifica a la persona, no a la seña**: quitar las features faciales sube la validación exigente de 97,7 % a 99,45 % (media de 3 semillas). Con eso, una sola red supera a todos los ensambles anteriores.
-6. **Eficiencia como criterio de diseño**: se recorrió sistemáticamente la frontera precisión–costo (7 versiones y más de 60 experimentos). La red final hace 11 veces menos operaciones y tiene 11 veces menos parámetros que la primera versión, y aun así es la más precisa.
-7. **Generalización a una persona nueva (v7)**: pruebas de estrés con variaciones anatómicas (largo de brazos, tamaño de manos, ancho de hombros, altura de la cabeza) y de calidad de detección (temblor, dedos mal ubicados, pérdidas de la mano). Revelaron que todos los errores bajo ruido venían de la decisión de mano dominante; usar el centroide de la mano lo corrige (con ruido: 98,4 % → 99,96 %), sin costo adicional.
-8. **Análisis lingüístico y de robustez** (secciones 10.2 a 10.4):
-   - qué parámetros de la seña usa el modelo (configuración, ubicación, movimiento);
-   - cuánto resiste a manos no detectadas, ruido, cambios de velocidad y cámara inclinada.
+El modelo no trabaja directamente con los videos, sino con los puntos corporales que la organización extrajo previamente con MediaPipe Holistic. Cada fotograma está representado por 1.662 valores, que corresponden a las coordenadas de 33 puntos de la pose, 468 puntos del rostro y 21 puntos de cada mano. Trabajar sobre estos puntos reduce drásticamente el costo computacional respecto de procesar imágenes, y permite concentrar el esfuerzo en las decisiones que realmente determinan la generalización entre personas.
 
-### Integridad
-- El conjunto de test se usa **solo para inferencia** con el modelo ya fijado.
-- Ninguna estadística, umbral ni hiperparámetro se estimó con él, y tampoco se miraron sus predicciones para tomar decisiones.
-- Toda la selección se hizo con los 3 firmantes públicos.
-- No se usaron archivos ni metadatos que revelen etiquetas del test.
+El modelo final, denominado versión 7, es una única red neuronal recurrente bidireccional de tipo GRU, de una capa, con un mecanismo de atención. La red analiza la secuencia de 370 variables por fotograma que describen la posición, la forma y el movimiento de las manos y de los brazos, y prescinde deliberadamente del rostro. Antes de entrar a la red, cada video se normaliza respecto del cuerpo de la persona y se orienta de modo que la mano dominante quede siempre del mismo lado. En la versión 7, la decisión sobre cuál es la mano dominante se toma con el recorrido del centroide de cada mano, lo que la vuelve resistente al temblor de los puntos.
 
-### Cómo ejecutar
-1. Ajustar las rutas en la celda de configuración.
-2. Ejecutar todo. Con `RETRAIN=False` se usan los pesos de `outputs/models/`; con `RETRAIN=True` se reentrena el modelo (~2 min en CPU) midiendo la energía con CodeCarbon. **Para la medición oficial de energía, ejecutar con `RETRAIN=True` en el servidor Cronos** (`sbatch cronos/job_notebook.sbatch`, ver `documentos/CRONOS.md`).
-3. El archivo de entrega se genera en `outputs/submission.csv`. La entrega oficial está en `entregables/submission.csv`.
+En cuanto a los resultados, todas las cifras que siguen se obtuvieron en el servidor Cronos de la universidad o con sus mismas versiones de software. En la validación que deja fuera a un participante, en la que el modelo se entrena con dos personas y se evalúa con la tercera, se obtuvo una exactitud del 100 %, sin errores en 1.125 videos. En el protocolo por sesiones descrito en el manual del servidor también se obtuvo un 100 %, sin errores en 250 videos, frente a referencias del manual cercanas al 82 % para una regresión logística y al 54 % para la red de ejemplo. En una validación más exigente, en la que el modelo se entrena con una sola persona y se evalúa con las otras dos, la exactitud media sobre tres semillas fue de 99,66 %. Frente a diecinueve perturbaciones que simulan diferencias anatómicas y problemas de detección, la exactitud media fue de 99,26 %, contra 98,80 % de la versión anterior. El costo de inferencia es de 0,0086 GFLOPs por muestra, con 99.430 parámetros y una latencia cercana a 12 milisegundos en un solo núcleo de CPU. El entrenamiento completo en Cronos consumió 0,00318 kilovatios hora según CodeCarbon. Conviene precisar que, con solo tres personas para validar, cada error equivale a 0,27 puntos porcentuales, y que ningún resultado de validación garantiza una cifra concreta sobre la persona de evaluación.
+
+Las mejoras no provienen de una arquitectura compleja, sino del diagnóstico sistemático de las causas por las que un modelo falla ante una persona nueva y de la corrección de cada una de ellas. La primera causa identificada fue la lateralidad: el participante M02 firma con la mano izquierda, y un modelo que no considera este hecho obtiene apenas entre un 22 % y un 36 % de exactitud al validarse con él. Se resolvió reflejando cada muestra, de forma determinista, para que la mano dominante quede siempre en la misma posición. La segunda causa fue un atajo aprendido por la red, que usaba la mera aparición de una segunda mano como indicio de las señas bimanuales; se corrigió con una aumentación denominada mano fantasma. La tercera fue el rostro: la geometría facial es propia de cada persona, y con tan pocos participantes el modelo la utilizaba para reconocer quién firmaba en lugar de qué se firmaba. Al eliminar las variables faciales, la validación exigente subió de 97,7 % a 99,45 %. Finalmente, en la versión 7, un conjunto de pruebas de estrés reveló que la regla de mano dominante se invertía ante el temblor de los puntos, y se corrigió midiendo el recorrido sobre el centroide de la mano en vez de sobre la muñeca. En paralelo, la eficiencia se trató como un criterio de diseño, ya que las bases desempatan por el número de operaciones y de parámetros. A lo largo de siete versiones y más de sesenta experimentos, el modelo final llegó a realizar once veces menos operaciones y a tener once veces menos parámetros que la primera versión, con mayor exactitud.
+
+Respecto de la integridad del procedimiento, el conjunto de evaluación se utiliza exclusivamente para la inferencia final, una vez fijado el modelo. Ninguna estadística, umbral ni hiperparámetro se estimó con él, no se inspeccionó la distribución de sus predicciones para tomar decisiones y no se utilizaron nombres de archivo ni metadatos que pudieran revelar sus etiquetas. Toda la selección de modelos se realizó con los datos de los tres participantes de entrenamiento.
+
+Para ejecutar el cuaderno basta con correr todas sus celdas en orden. La celda de configuración localiza el conjunto de datos de forma automática, ya sea en la carpeta Dataset del proyecto, en la carpeta Dataset del directorio personal, como ocurre en Cronos, o en la ruta indicada por la variable de entorno LSC5_DATA. Por defecto se utilizan los pesos ya entrenados que se encuentran en la carpeta outputs/models. Si la variable de entorno LSC5_RETRAIN vale 1, el modelo se reentrena desde cero, lo que toma alrededor de dos minutos en CPU, y la energía del entrenamiento se mide con CodeCarbon. Si la variable LSC5_RUN_LOSO vale 1, se recalcula además la validación que deja fuera a un participante. Las predicciones se escriben en outputs/submission.csv, mientras que la entrega oficial se conserva en la carpeta entregables. La medición oficial de energía se obtuvo en el servidor Cronos con el programa train_final.py, y este cuaderno también se ejecutó completo en ese servidor, con reentrenamiento incluido.
+
+El cuaderno se organiza de la siguiente manera. La sección 1 configura el entorno y la sección 2 implementa la carga y el preprocesamiento de los datos. La sección 3 presenta el análisis exploratorio, y las secciones 4 a 8 contienen el código de las variables, las aumentaciones, las arquitecturas, el entrenamiento, la medición de eficiencia y las herramientas de análisis. La sección 9 expone las validaciones, la sección 10 el entrenamiento final, la eficiencia, el análisis lingüístico y las pruebas de robustez, y la sección 11 las conclusiones y limitaciones del trabajo.

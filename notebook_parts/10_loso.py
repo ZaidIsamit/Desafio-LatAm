@@ -25,8 +25,15 @@ if RESULTS.exists():
 
 
 def member_oof(mem):
-    """Probabilidades LOSO fuera de fold del miembro (promedio de semillas)."""
-    if RUN_LOSO:
+    """Probabilidades LOSO fuera de fold del miembro (promedio de semillas).
+
+    Usa el resultado guardado si existe; si no (por ejemplo, el notebook se ejecuta fuera del
+    repositorio), lo calcula: entrena los 3 modelos LOSO (~3-4 min en CPU).
+    """
+    guardado = RESULTS / f"{OOF_FILES[mem['name']]}_oof.npy"
+    if not RUN_LOSO and not guardado.exists():
+        print(f"No se encontró {guardado}: se calcula la validación LOSO ahora (~3-4 min en CPU).")
+    if RUN_LOSO or not guardado.exists():
         if mem["kind"] == "nn":
             fp = nn_fit_predict(Ps, Ms, y, {**DEFAULT, **mem["cfg"]}, mem["seeds"])
         else:
@@ -40,7 +47,7 @@ def member_oof(mem):
                     out = out + make_tabular(mem["tab"], seed=sd).fit(Xt, yt).predict_proba(X[va])
                 return out / len(mem["seeds"])
         return loso(Ps, Ms, y, signers, fp, verbose=False)[0]
-    return np.load(RESULTS / f"{OOF_FILES[mem['name']]}_oof.npy")
+    return np.load(guardado)
 
 
 oofs = {m["name"]: member_oof(m) for m in MEMBERS}

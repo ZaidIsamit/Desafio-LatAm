@@ -1,0 +1,5 @@
+## 8.1 Medición de la eficiencia
+
+Las bases del desafío establecen que, ante diferencias de exactitud iguales o inferiores a medio punto, se prefiere el modelo con menos operaciones por muestra y, en segundo lugar, con menos parámetros. Esta sección implementa la medición de ambos criterios y de la latencia de inferencia.
+
+Las operaciones se cuentan de forma analítica, considerando que una multiplicación seguida de una suma equivale a dos operaciones de punto flotante. Se contabilizan todas las capas de la red, la estandarización, el cálculo de las variables y el preprocesamiento propio, estos dos últimos con estimaciones conservadoras. El conteo de la red se verificó con el contador de operaciones incluido en PyTorch. No se incluye la extracción de puntos con MediaPipe, porque fue realizada por la organización y es común a todos los participantes. Los parámetros corresponden al total de pesos entrenables de la red. La latencia se mide procesando muestras de entrenamiento una a una, con un solo hilo de CPU, desde la lectura del archivo de puntos hasta la predicción.

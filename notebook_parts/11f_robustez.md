@@ -1,7 +1,5 @@
-## 10.3 Robustez ante condiciones reales
+## 10.3 Robustez ante condiciones reales de captura
 
-El firmante de test es una persona nueva, y una cámara real produce errores. Se perturban los landmarks **crudos** del firmante no visto en cada fold LOSO y se mide el acierto:
-- **Manos no detectadas:** fotogramas en que MediaPipe pierde la mano.
-- **Ruido:** temblor de los puntos.
-- **Velocidad:** firmar más rápido o más lento.
-- **Cámara inclinada:** rotación de la imagen.
+La persona de evaluación es distinta de las de entrenamiento, y una grabación real nunca es perfecta. Para estimar cómo se comporta el modelo ante condiciones adversas, se perturbaron los puntos originales de la persona no vista en cada partición de la validación por participante, y se midió la exactitud resultante. Se consideraron cuatro tipos de perturbación: la pérdida de la detección de las manos en una fracción de los fotogramas, el ruido aleatorio en las coordenadas de todos los puntos, la ejecución de la seña a mayor o menor velocidad y la inclinación de la cámara.
+
+El modelo final mantiene una exactitud igual o superior al 99,8 % aun cuando se pierde la detección de las manos en la mitad de los fotogramas, y del 99,8 % con un ruido equivalente al 2 % del ancho de la imagen en cada punto. Frente a cambios de velocidad entre la mitad y el doble de la original, la exactitud se mantiene entre 99,7 % y 100 %, y con la cámara inclinada 20 grados es de 99,7 %. Cabe destacar que, con la versión anterior del modelo, el ruido de los puntos reducía la exactitud hasta un 97,6 %; la causa de esa diferencia se analiza en la sección siguiente.

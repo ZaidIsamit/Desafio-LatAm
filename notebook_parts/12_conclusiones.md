@@ -1,50 +1,11 @@
 ## 11. Conclusiones y limitaciones
 
-**Evolución del modelo (todo medido sin usar el test):**
+El trabajo evolucionó a lo largo de siete versiones, todas evaluadas sin utilizar el conjunto de evaluación. La primera versión era un ensamble de seis redes recurrentes con la aumentación de mano fantasma, que alcanzaba un 100 % en la validación por participante pero solo un 95,2 % en la validación exigente, con 0,093 GFLOPs y 1,13 millones de parámetros. La segunda versión combinó tres redes con tres modelos ExtraTrees y subió la validación exigente a 98,7 %. La tercera reforzó las aumentaciones y llegó a 99,1 %, aunque con 2,83 millones de parámetros. Las versiones cuarta y quinta redujeron el ensamble a una sola red y un ExtraTrees compacto, con exactitudes medias de 99,0 % y 99,2 % y un costo de 0,016 y 0,010 GFLOPs, respectivamente. La sexta versión eliminó las variables del rostro y, con ello, una sola red de una capa superó a todos los ensambles, con 99,45 % en la validación exigente, 0,0086 GFLOPs y 99.430 parámetros. La séptima y definitiva mantiene la misma red y modifica únicamente la regla de mano dominante. Con las versiones de software del servidor Cronos obtiene un 100 % en la validación por participante, un 99,66 % en la validación exigente, frente a 99,73 % de la versión 6 en el mismo entorno, y una robustez media de 99,26 % frente a 98,80 %, sin ningún costo adicional.
 
-| Versión | Composición | Validación exigente | LOSO | GFLOPs/muestra | Parámetros |
-|---|---|---|---|---|---|
-| v1 | 6 BiGRU | 95,2 % | 100 % | 0,093 | 1,13 M |
-| v2 | 3 BiGRU + 3 ExtraTrees | 98,7 % | 99,8 % | 0,048 | 1,20 M |
-| v3 | 3 BiGRU fuertes + 3 ExtraTrees aumentados | 99,1 % | 99,9 % | 0,048 | 2,83 M |
-| v4 | 1 BiGRU (2 capas) + 1 ExtraTrees compacto | 99,0 %* | 99,9 % | 0,016 | 0,33 M |
-| v5 | 1 BiGRU (1 capa) + 1 ExtraTrees compacto | 99,2 %* | 99,9 % | 0,010 | 0,25 M |
-| v6 | 1 BiGRU (1 capa) sin rostro | 99,45 %* | 99,9 % | 0,0086 | 0,10 M |
-| **v7 (final)** | **v6 + mano dominante por centroide** | **99,66 %*†** | **100 %†** | **0,0086** | **0,10 M** |
+Entre las decisiones que más contribuyeron al resultado destaca, en primer lugar, la canonicalización de la mano dominante, que elevó la exactitud al validar con el participante zurdo desde valores entre 22 % y 36 % hasta más del 97 %. La aumentación de mano fantasma llevó a la red recurrente de 95,8 % a 99,9 % en la validación por participante. La eliminación de las variables del rostro subió la validación exigente de 97,7 % a 99,45 % y permitió prescindir del ensamble. La mezcla de muestras aportó cerca de dos puntos en la validación exigente, y la aumentación reforzada junto con la deformación temporal, cerca de un punto y medio adicional. Reducir la red recurrente de dos capas a una resultó más preciso y disminuyó las operaciones en un 39 %. Por último, decidir la mano dominante con el centroide de la mano en lugar de la muñeca elevó la exactitud bajo ruido de 98,4 % a 99,96 %.
 
-\* Media sobre semillas. † Con las versiones de Cronos (PyTorch 2.4.1); v6 en ese mismo entorno: 99,73 % y 100 %. La v7 se eligió por robustez: ante 19 perturbaciones anatómicas y de detección promedia 99,26 % (v6: 98,80 %) y, con ruido, 99,96 % (v6: 98,40 %).
+También se documentaron las alternativas que no funcionaron. Reflejar al azar todas las clases, en lugar de canonicalizar, obtuvo solo un 94,8 % en la validación por participante. El aumento de datos en tiempo de inferencia no produjo efectos medibles, y la regresión logística empeoró el ensamble. La combinación de convoluciones con un transformador fue inestable entre semillas, con valores entre 91,7 % y 97,6 % al validar con M02, y la red convolucional temporal alcanzó solo un 90,3 % en la validación exigente. Las redes recurrentes más pequeñas, unidireccionales o con menos fotogramas resultaron más baratas, pero perdieron entre 0,2 y 0,6 puntos. En el barrido final, realizado con las versiones de software de Cronos, ninguna alternativa superó a las versiones 6 y 7. La destilación de tres redes en una obtuvo 99,39 %, la incorporación de ángulos de los dedos 99,14 %, las redes más angostas entre 99,02 % y 99,51 %, el ruido adicional 99,56 %, el suavizado temporal 99,68 % y las pérdidas de mano más largas 99,35 %. Un ensamble de dos semillas de la versión 6 alcanzó 99,82 %, pero produjo predicciones idénticas a las de una sola red sobre el conjunto de evaluación con el doble de costo, por lo que no se adoptó.
 
-**Qué funcionó, en orden de impacto:**
+El trabajo presenta, asimismo, limitaciones que deben considerarse al interpretar sus resultados. El vocabulario se limita a cinco señas y los datos a cuatro personas, de modo que un buen resultado sobre la persona de evaluación mide el desempeño en ella y no garantiza la generalización a toda la población señante. Como cada error equivale a 0,27 puntos en la validación por participante, las diferencias inferiores a un punto deben interpretarse con cautela, y las tres vistas de una misma ejecución están correlacionadas, por lo que el número de ejecuciones independientes es menor que el de videos. La canonicalización de la mano dominante sigue siendo una regla heurística, que acierta en 1.115 de 1.125 videos de entrenamiento y cuyos fallos se concentran en las señas bimanuales, aunque el modelo ya aprende a tolerarlos gracias al reflejo de esas señas durante el entrenamiento. La condición más difícil identificada es la pérdida continua de una mano durante buena parte del video, en la que la exactitud desciende a cerca del 90 %; entrenar con pérdidas más largas la eleva a cerca del 93 %, pero reduce la exactitud exigente, por lo que se optó por no adoptarlo. Prescindir del rostro es una decisión válida para estas cinco señas, cuyos rasgos no manuales aportan poca información, pero en un vocabulario más amplio la expresión facial cumple funciones gramaticales y debería modelarse con variables normalizadas por persona. Finalmente, el conteo de operaciones no incluye la extracción de puntos con MediaPipe, realizada por la organización, y la cifra oficial de energía corresponde a la ejecución en el servidor Cronos.
 
-| Decisión | Efecto medido |
-|---|---|
-| Canonicalización de mano dominante | LOSO, fold M02 (zurdo): 22–36 % → >97 % |
-| Mano fantasma (aumentación) | LOSO, GRU: 95,8 % → 99,9 % |
-| **Quitar las features del rostro** | Validación exigente, GRU: 97,7 % → 99,45 %; permite eliminar el ensamble |
-| Ensamble red + ExtraTrees (v2–v5) | Validación exigente: 95,2 % → 98,7 % (hasta encontrar el problema del rostro) |
-| Mixup | Validación exigente, GRU: 94,0 % → 95,8 % |
-| Aumentación fuerte (×1,5) + deformación temporal | Validación exigente, GRU: 95,8 % → 97,3 % |
-| BiGRU de 1 capa en vez de 2 | Más precisa y 39 % menos GFLOPs |
-| Mano dominante por el centroide de la mano (v7) | Robustez con ruido: 98,4 % → 99,96 %; global: 98,8 % → 99,3 %; sin costo |
-
-**Qué no funcionó:**
-- Espejo aleatorio para todas las clases en lugar de canonicalizar (LOSO 94,8 %).
-- Test-time augmentation con recortes temporales: sin efecto medible.
-- Regresión logística como miembro adicional: empeora el ensamble.
-- Conv1D + Transformer: inestable entre semillas (M02 entre 91,7 % y 97,6 %).
-- TCN (convoluciones dilatadas): 90,3 % en la validación exigente.
-- GRU más pequeña (64/32, proyección de 64 o 24 pasos temporales): más barata, pero pierde 0,2–0,6 puntos.
-- GRU unidireccional o con 30 pasos temporales: algo más barata, pero pierde ~0,2 puntos.
-- ExtraTrees junto a la GRU sin rostro: no mejora (99,3 % contra 99,45 %).
-- Barrido final con las versiones de Cronos (validación exigente, 3 semillas; v6 = 99,73 %): destilación de 3 redes en una (99,39 %), ángulos de los dedos (99,14 %), redes más angostas (c32: 99,51 %; c48: 99,02 %), más ruido en la aumentación (99,56 %), suavizado temporal (99,68 %), pérdidas de mano más largas (99,35 %).
-- Ensamble de 2 semillas de v6: 99,82 % en la validación exigente, pero predicciones idénticas a v6 en el test y el doble de costo.
-
-**Limitaciones (sección 9 del manual):**
-- Solo 5 señas y 4 personas. Cada muestra pesa 0,27 % en LOSO, así que diferencias menores a ~1 % no son significativas.
-- Las tres vistas de una ejecución están correlacionadas: hay menos ejecuciones independientes que videos.
-- La canonicalización es una heurística (v7: acierta en 1.115/1.125 muestras de entrenamiento, y en al menos 1.111 bajo ruido o variaciones anatómicas); sus fallos se concentran en señas bimanuales, que el modelo ya ve espejadas durante el entrenamiento.
-- La condición más difícil es perder una mano durante un tramo continuo del 40 % del clip (≈ 90 %). Entrenar con pérdidas más largas la mejora hasta ≈ 93 %, pero baja la validación exigente; se prefirió no sacrificarla.
-- **Prescindir del rostro es una decisión válida para estas 5 señas**, cuyos rasgos no manuales aportan poco. En un vocabulario mayor de LSC, la expresión facial es gramaticalmente relevante: habría que modelarla con features normalizadas por persona, no con su geometría absoluta.
-- Un buen resultado en el firmante de test mide desempeño en esa persona, no garantiza generalización a toda la población señante.
-- Los GFLOPs reportados no incluyen la extracción con MediaPipe, porque la realizó la organización.
-- La energía reportada aquí se midió en un Ryzen 7 3700X como referencia; la cifra oficial corresponde a la ejecución en el servidor Cronos.
+En síntesis, el modelo alcanza una exactitud perfecta en las validaciones estándar y un 99,66 % en una validación más exigente, con un costo de inferencia mínimo. Su desempeño no se apoya en una arquitectura compleja, sino en la identificación y corrección sistemática de las causas que impiden generalizar a una persona nueva, verificadas mediante validaciones rigurosas y pruebas de estrés que simulan las diferencias entre personas y entre condiciones de grabación.

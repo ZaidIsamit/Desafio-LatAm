@@ -19,25 +19,15 @@ def module_code(name: str) -> str:
 md, code = nbf.v4.new_markdown_cell, nbf.v4.new_code_cell
 cells = []
 cells.append(md((ROOT / "notebook_parts" / "00_intro.md").read_text(encoding="utf-8")))
+cells.append(md((ROOT / "notebook_parts" / "textos" / "01_setup.md").read_text(encoding="utf-8")))
 cells.append(code((ROOT / "notebook_parts" / "01_setup.py").read_text(encoding="utf-8")))
 
-titles = {
-    "data": "## 2. Carga y preprocesamiento determinista por muestra\n\nNormalización al cuerpo, interpolación de huecos de manos y **canonicalización de la mano dominante**. "
-            "Todo depende únicamente de la muestra individual, por lo que es inferencia legítima sobre test.",
-    "features": "## 4. Features por fotograma y aumentaciones\n\n11 grupos de features (516 por fotograma) y aumentaciones geométricas en el espacio de landmarks, "
-                "incluida la **mano fantasma** (mano no dominante estática).",
-    "models": "## 5. Arquitecturas\n\n**BiGRU con atención (modelo final)**; Conv1D + Transformer y TCN se evaluaron y se descartaron. La estandarización de features se estima **solo** con el subconjunto de entrenamiento.",
-    "tabular": "## 6. Modelos tabulares\n\nEstadísticos temporales de las features + **ExtraTrees** (miembro del modelo final, entrenado también con copias aumentadas) y otros modelos de referencia.",
-    "train": "## 7. Entrenamiento y validación Leave-One-Signer-Out",
-    "ensemble": "## 8. Ensamble, guardado de pesos, energía (CodeCarbon) e inferencia",
-    "efficiency": "## 8.1 Medición de eficiencia (GFLOPs, parámetros, latencia)",
-    "analysis": "## 8.2 Herramientas de análisis: parámetros de la seña y robustez",
-}
+# El texto que precede al código de cada módulo de lsc5/ vive en notebook_parts/textos/<módulo>.md
 for m in MODULES:
-    cells.append(md(titles[m]))
+    cells.append(md((ROOT / "notebook_parts" / "textos" / f"{m}.md").read_text(encoding="utf-8")))
     cells.append(code(module_code(m)))
     if m == "data":
-        cells.append(md("## 3. Análisis exploratorio"))
+        cells.append(md((ROOT / "notebook_parts" / "textos" / "03_eda.md").read_text(encoding="utf-8")))
         cells.append(code((ROOT / "notebook_parts" / "03_eda.py").read_text(encoding="utf-8")))
 
 for part in sorted((ROOT / "notebook_parts").glob("1*")):

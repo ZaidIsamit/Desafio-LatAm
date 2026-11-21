@@ -1,0 +1,5 @@
+## 8.2 Herramientas de análisis
+
+Esta sección contiene las herramientas utilizadas para interpretar el modelo y evaluar su robustez. La primera estima qué parámetros lingüísticos de la seña utiliza el modelo, mediante una técnica de permutación. Las variables asociadas a un parámetro, por ejemplo la forma de la mano o su ubicación, se desordenan entre los videos de la persona no vista, y se mide cuánto disminuye la exactitud. Si la exactitud cae mucho, el modelo depende de ese parámetro; si no cambia, el parámetro no influye en sus decisiones.
+
+La segunda herramienta aplica perturbaciones controladas a los puntos originales, antes de cualquier preprocesamiento, para simular condiciones que podrían presentarse con una persona nueva o con una grabación distinta: manos que no se detectan, ruido en las coordenadas, ejecuciones más rápidas o más lentas y una cámara inclinada. Ambas herramientas trabajan con los modelos entrenados en cada partición de la validación por participante, de modo que todas las mediciones se realizan sobre una persona que el modelo no vio durante su entrenamiento.
