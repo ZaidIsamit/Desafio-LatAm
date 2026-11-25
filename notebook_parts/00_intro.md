@@ -1,6 +1,6 @@
 # Reconocimiento de señas aisladas de la Lengua de Señas Colombiana (LSC5)
 
-Zaid Ignacio Isamit Alvial, Universidad Andrés Bello. LatAm AI Challenge, noviembre de 2026.
+Zaid Ignacio Isamit Alvial e Iván Mandiola González, Universidad Andrés Bello. LatAm AI Challenge, noviembre de 2026.
 
 ## Introducción
 

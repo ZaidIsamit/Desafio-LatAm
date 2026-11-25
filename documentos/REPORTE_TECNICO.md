@@ -6,7 +6,9 @@
 <div class="subtitulo">LatAm AI Challenge</div>
 </div>
 <div class="datos">
-<div>Autor: Zaid Ignacio Isamit Alvial</div>
+<div>Autores:</div>
+<div>Zaid Ignacio Isamit Alvial</div>
+<div>Iván Mandiola González</div>
 <div>Universidad Andrés Bello</div>
 <div>Noviembre de 2026</div>
 </div>

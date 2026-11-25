@@ -1,6 +1,6 @@
 # LSC5: reconocimiento de señas aisladas de la Lengua de Señas Colombiana
 
-**Autor:** Zaid Ignacio Isamit Alvial, Universidad Andrés Bello
+**Autores:** Zaid Ignacio Isamit Alvial e Iván Mandiola González, Universidad Andrés Bello
 
 Clasificador de 5 señas (Café, Aromática, Hola, Qué necesitas, Con gusto) a partir de landmarks de MediaPipe Holistic, diseñado para **generalizar a una persona que no aparece en el entrenamiento**. LatAm AI Challenge, noviembre de 2026.
 
